@@ -4,7 +4,7 @@
 // choosing the nearest patch, and Shift+click placing a picked colour.
 
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PARAMS, MAX_PATCHES, type Params, type Vec3 } from "../src/model";
+import { DEFAULT_PARAMS, MAX_PATCHES, type PatchSet, type Vec3 } from "../src/model";
 import {
   cellAt,
   deletePatch,
@@ -20,7 +20,7 @@ import {
   sliderValues,
 } from "../src/patches";
 
-const one = (source: Vec3, target: Vec3): Params => ({ patches: [{ source, target }] });
+const one = (source: Vec3, target: Vec3): PatchSet => ({ patches: [{ source, target }] });
 
 describe("sliderValues", () => {
   const p = one([50, 30, 40], [55, 6, 8]);
@@ -79,7 +79,7 @@ describe("the sliders", () => {
   });
 
   it("leave other patches and a patch out of range alone", () => {
-    const two: Params = { patches: [p.patches[0], { source: [20, 1, 1], target: [20, 1, 1] }] };
+    const two: PatchSet = { patches: [p.patches[0], { source: [20, 1, 1], target: [20, 1, 1] }] };
     expect(setLightness(two, 1, 5, false).patches[0]).toBe(two.patches[0]);
     expect(setLightness(two, 7, 5, false)).toBe(two);
   });
@@ -121,7 +121,7 @@ describe("the grid", () => {
 describe("the picker", () => {
   it("chooses the patch whose source is nearest, the first on a tie", () => {
     expect(nearestPatch(DEFAULT_PARAMS, [62, 36, 57])).toBe(6);
-    const tie: Params = {
+    const tie: PatchSet = {
       patches: [
         { source: [10, 0, 0], target: [10, 0, 0] },
         { source: [30, 0, 0], target: [30, 0, 0] },
@@ -139,7 +139,7 @@ describe("the picker", () => {
   });
 
   it("adds it as a new patch from an empty cell", () => {
-    const few: Params = { patches: DEFAULT_PARAMS.patches.slice(0, 10) };
+    const few: PatchSet = { patches: DEFAULT_PARAMS.patches.slice(0, 10) };
     const placed = placePicked(few, 17, [44, 12, -8]);
     expect(placed?.index).toBe(10);
     expect(placed?.params.patches).toHaveLength(11);

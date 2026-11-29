@@ -8,7 +8,7 @@
 // there (a new patch from an empty cell). The picker itself selects the
 // patch nearest the picked colour (color_picker_apply).
 
-import { MAX_PATCHES, type Params, type Patch, type Vec3 } from "./model";
+import { MAX_PATCHES, type PatchSet, type Patch, type Vec3 } from "./model";
 
 /** The sliders' ranges, as darktable builds them. */
 export const RANGES = Object.freeze({
@@ -34,33 +34,35 @@ export interface SliderValues {
 }
 
 /** _colorchecker_update_sliders. */
-export function sliderValues(p: Params, k: number, absolute: boolean): SliderValues {
+export function sliderValues(p: PatchSet, k: number, absolute: boolean): SliderValues {
   const { source: s, target: t } = p.patches[k];
   if (absolute) return { L: t[0], a: t[1], b: t[2], C: chroma(t) };
   return { L: t[0] - s[0], a: t[1] - s[1], b: t[2] - s[2], C: chroma(t) - chroma(s) };
 }
 
-function withTarget(p: Params, k: number, target: (patch: Patch) => Vec3): Params {
+// Each edit keeps the rest of the params (the colour space and the like) as
+// they were.
+function withTarget<P extends PatchSet>(p: P, k: number, target: (patch: Patch) => Vec3): P {
   if (k < 0 || k >= p.patches.length) return p;
-  return { patches: p.patches.map((patch, i) => (i === k ? { source: patch.source, target: target(patch) } : patch)) };
+  return { ...p, patches: p.patches.map((patch, i) => (i === k ? { source: patch.source, target: target(patch) } : patch)) };
 }
 
 /** target_L_callback. */
-export const setLightness = (p: Params, k: number, v: number, absolute: boolean): Params =>
+export const setLightness = <P extends PatchSet>(p: P, k: number, v: number, absolute: boolean): P =>
   withTarget(p, k, ({ source: s, target: t }) => [absolute ? v : s[0] + v, t[1], t[2]]);
 
 /** target_a_callback. */
-export const setGreenMagenta = (p: Params, k: number, v: number, absolute: boolean): Params =>
+export const setGreenMagenta = <P extends PatchSet>(p: P, k: number, v: number, absolute: boolean): P =>
   withTarget(p, k, ({ source: s, target: t }) => [t[0], clamp(absolute ? v : s[1] + v, -AB_LIMIT, AB_LIMIT), t[2]]);
 
 /** target_b_callback. */
-export const setBlueYellow = (p: Params, k: number, v: number, absolute: boolean): Params =>
+export const setBlueYellow = <P extends PatchSet>(p: P, k: number, v: number, absolute: boolean): P =>
   withTarget(p, k, ({ source: s, target: t }) => [t[0], t[1], clamp(absolute ? v : s[2] + v, -AB_LIMIT, AB_LIMIT)]);
 
 /** target_C_callback. `p` is the params the drag started from: the new
  *  chroma scales the target as it was then, so a drag that hits the limits
  *  on its way doesn't bend the hue for good. */
-export const setSaturation = (p: Params, k: number, v: number, absolute: boolean): Params =>
+export const setSaturation = <P extends PatchSet>(p: P, k: number, v: number, absolute: boolean): P =>
   withTarget(p, k, ({ source: s, target: t }) => {
     const cout = Math.max(COUT_FLOOR, chroma(t));
     const cnew = clamp(absolute ? v : chroma(s) + v, C_FLOOR, AB_LIMIT);
@@ -68,12 +70,12 @@ export const setSaturation = (p: Params, k: number, v: number, absolute: boolean
   });
 
 /** Double-click: the patch's target back on its source. */
-export const resetPatch = (p: Params, k: number): Params => withTarget(p, k, ({ source }) => source);
+export const resetPatch = <P extends PatchSet>(p: P, k: number): P => withTarget(p, k, ({ source }) => source);
 
 /** Right-click: the patch removed, the ones after it moved up. */
-export function deletePatch(p: Params, k: number): Params {
+export function deletePatch<P extends PatchSet>(p: P, k: number): P {
   if (k < 0 || k >= p.patches.length) return p;
-  return { patches: p.patches.filter((_, i) => i !== k) };
+  return { ...p, patches: p.patches.filter((_, i) => i !== k) };
 }
 
 /** A patch is drawn with an outline once its target leaves its source. */
@@ -97,7 +99,7 @@ const dist2 = (a: Vec3, b: Vec3): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) *
 
 /** color_picker_apply: the patch whose source is nearest the picked colour,
  *  the first of equals; null without patches. */
-export function nearestPatch(p: Params, lab: Vec3): number | null {
+export function nearestPatch(p: PatchSet, lab: Vec3): number | null {
   if (p.patches.length === 0) return null;
   let best = 0;
   for (let k = 1; k < p.patches.length; k++) if (dist2(lab, p.patches[k].source) < dist2(lab, p.patches[best].source)) best = k;
@@ -108,12 +110,12 @@ export function nearestPatch(p: Params, lab: Vec3): number | null {
  *  source and target, or a new patch when the cell is empty and there is
  *  room. Null for a colour with a channel within 1e-3 of zero (darktable
  *  avoids the solve's divisions by it) or within 1e-3 of a patch's source. */
-export function placePicked(p: Params, cell: number, lab: Vec3): { params: Params; index: number } | null {
+export function placePicked<P extends PatchSet>(p: P, cell: number, lab: Vec3): { params: P; index: number } | null {
   if (lab.some((v) => Math.abs(v) <= 1e-3)) return null;
   if (p.patches.some(({ source: s }) => s.every((v, c) => Math.abs(lab[c] - v) < 1e-3))) return null;
   const patch: Patch = { source: lab, target: lab };
   const n = p.patches.length;
-  if (n < MAX_PATCHES && (cell < 0 || cell >= n)) return { params: { patches: [...p.patches, patch] }, index: n };
+  if (n < MAX_PATCHES && (cell < 0 || cell >= n)) return { params: { ...p, patches: [...p.patches, patch] }, index: n };
   if (cell < 0 || cell >= n) return null;
-  return { params: { patches: p.patches.map((k, i) => (i === cell ? patch : k)) }, index: cell };
+  return { params: { ...p, patches: p.patches.map((k, i) => (i === cell ? patch : k)) }, index: cell };
 }

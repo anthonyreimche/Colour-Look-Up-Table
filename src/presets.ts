@@ -1,14 +1,17 @@
-// color look up table's built-in presets, as darktable 5.6.1's init_presets()
-// defines them. Two are sets of patches to start from, each its own target:
-// the IT8 chart's skin tones and an expanded 7×7 chart (ramps of red, blue,
-// green and grey, and a row of skin tones). The other six were fitted to
-// looks with darktable's chart tool and are stored in darktable's own
-// format, kept here verbatim: the params struct as hex, six float[49] arrays
-// (source L, a, b, then target L, a, b) and the patch count, little-endian.
+// color look up table's built-in presets, as libre-dt-lab's init_presets()
+// defines them; the patches are darktable 5.6.1's, row for row. Two are sets
+// of patches to start from, each its own target: the IT8 chart's skin tones
+// and an expanded 7×7 chart (ramps of red, blue, green and grey, and a row of
+// skin tones). Upstream registers them as version 4 params cleared to zero
+// first, which leaves them in Lab against the white patch, unsmoothed. The
+// other six were fitted to looks with darktable's chart tool and are stored
+// in darktable's own format, kept here verbatim: version 2 params as hex, six
+// float[49] arrays (source L, a, b, then target L, a, b) and the patch count,
+// little-endian, which legacy_params takes to version 4 in Lab the same way.
 // The film looks follow Johannes Hanika's Fuji styles, without their tone
-// curve.
+// curve. Every preset applies to the scene-referred stage.
 
-import { MAX_PATCHES, type Params, type Patch, type Vec3 } from "./model";
+import { LAB_SETTINGS, MAX_PATCHES, type Params, type Patch, type Vec3 } from "./model";
 
 export interface LutPreset {
   id: string;
@@ -17,6 +20,7 @@ export interface LutPreset {
 }
 
 const identity = (sources: readonly Vec3[]): Params => ({
+  ...LAB_SETTINGS,
   patches: sources.map((lab): Patch => ({ source: lab, target: lab })),
 });
 
@@ -102,11 +106,11 @@ const EXPANDED: readonly Vec3[] = [
   [98.0, 0.0, 0.0],
 ];
 
-/** The struct is six float[49] arrays and an int32: 1180 bytes. */
+/** The version 2 struct is six float[49] arrays and an int32: 1180 bytes. */
 const STRUCT_BYTES = 6 * MAX_PATCHES * 4 + 4;
 
-/** dt_exif_xmp_decode on plain hex, then the struct read as darktable lays
- *  it out. */
+/** dt_exif_xmp_decode on plain hex, then the version 2 struct read as
+ *  darktable lays it out, and legacy_params' version 4 in Lab. */
 export function decodeParams(hex: string): Params {
   if (hex.length !== 2 * STRUCT_BYTES) throw new Error(`expected ${2 * STRUCT_BYTES} hex digits, got ${hex.length}`);
   const view = new DataView(new ArrayBuffer(STRUCT_BYTES));
@@ -115,6 +119,7 @@ export function decodeParams(hex: string): Params {
   const [sL, sa, sb, tL, ta, tb] = [0, 1, 2, 3, 4, 5].map(array);
   const count = Math.min(MAX_PATCHES, Math.max(0, view.getInt32(6 * MAX_PATCHES * 4, true)));
   return {
+    ...LAB_SETTINGS,
     patches: Array.from({ length: count }, (_, k): Patch => ({ source: [sL[k], sa[k], sb[k]], target: [tL[k], ta[k], tb[k]] })),
   };
 }

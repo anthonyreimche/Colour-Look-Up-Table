@@ -1,26 +1,29 @@
-// The presets against darktable's: init_presets() run by dt_ref.c, in the same
-// order, with the same floats, and the same mapped colours.
+// The presets against upstream's: libre-dt-lab's init_presets() run by
+// scene_ref.c, in the same order, with the same floats, the same settings
+// after legacy_params and the same pixels from the scene-referred stage.
 
 import { describe, expect, it } from "vitest";
-import { mapLab, solve } from "../src/model";
+import { mapScene, solve, type PatchSet } from "../src/model";
 import { PRESETS, decodeParams } from "../src/presets";
-import { dtPresets, inputsOf, outAt, paramsOf } from "./support/dt-vectors";
+import { sceneInputs, sceneOutAt, sceneParamsOf, scenePresets } from "./support/scene-vectors";
 
-const asFloats = (p: ReturnType<typeof paramsOf>) =>
-  p.patches.map((k) => [...k.source.map(Math.fround), ...k.target.map(Math.fround)]);
+const asFloats = (p: PatchSet) => p.patches.map((k) => [...k.source.map(Math.fround), ...k.target.map(Math.fround)]);
 
 describe("presets", () => {
-  it("are darktable's eight, in its order", () => {
-    expect(PRESETS).toHaveLength(dtPresets.length);
-    expect(PRESETS.map((p) => p.params.patches.length)).toEqual(dtPresets.map((d) => d.num_patches));
+  it("are libre-dt-lab's eight, in its order: two registered as version 4, six as version 2", () => {
+    expect(scenePresets.map((p) => p.version)).toEqual([4, 4, 2, 2, 2, 2, 2, 2]);
+    expect(PRESETS).toHaveLength(scenePresets.length);
+    expect(PRESETS.map((p) => p.params.patches.length)).toEqual(scenePresets.map((d) => d.num_patches));
   });
 
   PRESETS.forEach((preset, i) => {
-    it(`${preset.label}: darktable's patches and colours`, () => {
-      const dt = dtPresets[i];
-      expect(asFloats(preset.params)).toEqual(asFloats(paramsOf(dt)));
+    it(`${preset.label}: in Lab against the white patch, unsmoothed, as upstream migrates it, and its pixels`, () => {
+      const up = sceneParamsOf(scenePresets[i]);
+      expect([preset.params.colourSpace, preset.params.anchor, preset.params.smoothness]).toEqual(["lab", "white", 0]);
+      expect([up.colourSpace, up.anchor, up.smoothness]).toEqual(["lab", "white", 0]);
+      expect(asFloats(preset.params)).toEqual(asFloats(up));
       const s = solve(preset.params);
-      const wrong = inputsOf(dt).filter((lab, k) => mapLab(s, lab).some((v, c) => v !== outAt(dt, k)[c]));
+      const wrong = sceneInputs.filter((rgb, k) => mapScene(s, rgb).some((v, c) => v !== sceneOutAt(scenePresets[i], k)[c]));
       expect(wrong).toEqual([]);
     });
   });

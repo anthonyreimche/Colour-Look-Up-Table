@@ -10,7 +10,12 @@ import { deletePatch, gridSize, isAltered, placePicked, resetPatch } from "./pat
 import { React } from "./rt";
 
 export interface GridProps {
+  /** The patches drawn. */
   params: Params;
+  /** The patches a gesture changes, when they aren't the ones drawn: the
+   *  photo's own while a calibration preview is drawn (upstream's
+   *  checker_button_press edits the committed params). */
+  edits?: Params;
   selected: number;
   /** The picker's colour while it is on; Shift+click places it. */
   picked: Vec3 | null;
@@ -29,7 +34,7 @@ const fixed = (v: number) => v.toFixed(2);
 export const CELL_HELP =
   "Patches with an outline have been moved. Click to select, double-click to reset, right-click to delete; with the picker on, Shift+click puts the picked colour here.";
 
-export function PatchGrid({ params, selected, picked, onSelect, onEdit }: GridProps) {
+export function PatchGrid({ params, edits = params, selected, picked, onSelect, onEdit }: GridProps) {
   const count = params.patches.length;
   const { cols, rows } = gridSize(count);
 
@@ -38,7 +43,7 @@ export function PatchGrid({ params, selected, picked, onSelect, onEdit }: GridPr
     const tip = patch ? `L ${fixed(patch.source[0])}  a ${fixed(patch.source[1])}  b ${fixed(patch.source[2])}\n${CELL_HELP}` : CELL_HELP;
     const onClick = (e: React.MouseEvent) => {
       if (e.shiftKey && picked) {
-        const placed = placePicked(params, k, picked);
+        const placed = placePicked(edits, k, picked);
         if (!placed) return;
         onSelect(placed.index);
         onEdit(placed.params, "picked patch");
@@ -47,11 +52,11 @@ export function PatchGrid({ params, selected, picked, onSelect, onEdit }: GridPr
       if (count > 0) onSelect(Math.min(k, count - 1));
     };
     const onDoubleClick = () => {
-      if (patch) onEdit(resetPatch(params, k), "reset patch");
+      if (k < edits.patches.length) onEdit(resetPatch(edits, k), "reset patch");
     };
     const onContextMenu = (e: React.MouseEvent) => {
       e.preventDefault();
-      if (patch) onEdit(deletePatch(params, k), "delete patch");
+      if (k < edits.patches.length) onEdit(deletePatch(edits, k), "delete patch");
     };
     const altered = patch !== null && isAltered(patch);
     const ring = patch && k === selected ? (patch.source[0] > 80 ? "#000" : "#fff") : null;

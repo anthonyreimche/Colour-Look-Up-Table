@@ -11,39 +11,64 @@
 // what the header's reset and the picker use. `getParams` reads the bag as it
 // is now, as the host's does, which a drag faster than React's renders
 // relies on. A test can open the panel as a mask's (`maskId`), press the
-// pick-drag tool the extension holds, and say what the view's sample reads.
+// pick-drag tool the extension holds, and say what a float capture reads.
 
 import * as React from "react";
 import { create } from "zustand";
 import type {
   ButtonProps,
-  CanvasPoint,
+  CanvasTool,
+  CapturePoint,
+  DevelopOverlayState,
   DevelopParams,
   FieldProps,
+  FloatFrame,
+  LiveFloatCaptureOptions,
   PanelContribution,
   ParamScope,
   PickDragTool,
   ProcessingStageContribution,
   RowProps,
   SafelightAPI,
+  SectionProps,
   SelectProps,
   SliderProps,
   StackProps,
+  ToggleProps,
 } from "../../src/safelight";
-import { EXT_ID as EXTENSION_ID } from "../../src/params";
+import { EXT_ID as EXTENSION_ID } from "../../src/scene-params";
 
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"> & {
   components: Pick<SafelightAPI["components"], "Slider" | "PickerIcon">;
-  develop: Pick<SafelightAPI["develop"], "useParamScope" | "setPickDrag" | "usePickDragHeld" | "sampleView">;
-  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack">;
+  develop: Pick<
+    SafelightAPI["develop"],
+    | "useParamScope"
+    | "setPickDrag"
+    | "usePickDragHeld"
+    | "captureFloatFrame"
+    | "capturePoints"
+    | "setViewValues"
+    | "setCanvasTool"
+    | "useCanvasToolHeld"
+    | "useDevelopOverlay"
+    | "framePoint"
+  >;
+  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack" | "Toggle" | "Section">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
+  settings: Pick<SafelightAPI["settings"], "get" | "set">;
+  cursors: Pick<SafelightAPI["cursors"], "resolve">;
 };
 
-export interface Sample {
-  point: CanvasPoint;
-  paramBag: Record<string, unknown> | undefined;
+export interface Capture {
+  params: DevelopParams;
+  options: LiveFloatCaptureOptions | undefined;
 }
+
+/** The fake view: the image fills a VIEW_W × VIEW_H canvas, and source UV maps
+ *  straight onto it. */
+export const VIEW_W = 600;
+export const VIEW_H = 400;
 
 export interface Rig {
   api: SafelightAPI;
@@ -61,15 +86,26 @@ export interface Rig {
   replace(params: Record<string, unknown>): void;
   /** Panels drawn from now on edit this mask's scope (null: the photo's). */
   setMask(maskId: string | null): void;
-  /** What sampleView answers (display sRGB), and what it was asked. */
-  setSample(rgb: readonly [number, number, number] | null): void;
-  samples: Sample[];
   /** The pick-drag tool the extension holds, or null. */
   pickDrag(): PickDragTool | null;
   /** Another tool takes the canvas: the held pick-drag tool is let go. */
   releasePickDrag(): void;
   /** Another photo opens. */
   switchPhoto(id: string): void;
+  /** What captureFloatFrame answers (RGBA floats, VIEW_W × VIEW_H unless
+   *  given), and what it was asked. */
+  setFrame(frame: Omit<FloatFrame, "space" | "point"> | null): void;
+  captures: Capture[];
+  /** The capture points the host takes; undefined as on Safelight 3.2.8. */
+  setCapturePoints(points: readonly CapturePoint[] | undefined): void;
+  /** Every setViewValues call, in order. */
+  viewValues: (Record<string, unknown> | null)[];
+  /** The canvas tool the extension holds, or null. */
+  canvasTool(): CanvasTool | null;
+  /** Another tool takes the canvas. */
+  releaseCanvasTool(): void;
+  /** The extension's stored settings. */
+  settings: Map<string, unknown>;
 }
 
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
@@ -80,9 +116,25 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const photo = create<{ params: Record<string, unknown>; photoId: string }>()(() => ({ params: { ...initial }, photoId: "photo-1" }));
   const sliderProps = new Map<number, SliderProps>();
   const unregistered: string[] = [];
-  const samples: Sample[] = [];
   const pick = create<{ held: PickDragTool | null }>()(() => ({ held: null }));
-  let sample: readonly [number, number, number] | null = null;
+  let frame: Omit<FloatFrame, "space" | "point"> | null = null;
+  let capturePoints: readonly CapturePoint[] | undefined = ["pre-output", "output", "scene", "decode", "mask", "stage-input"];
+  const captures: Capture[] = [];
+  const viewValues: (Record<string, unknown> | null)[] = [];
+  const settings = new Map<string, unknown>();
+  const canvas = create<{ tool: CanvasTool | null }>()(() => ({ tool: null }));
+  const overlayState: DevelopOverlayState = {
+    rect: { x: 0, y: 0, w: VIEW_W, h: VIEW_H },
+    imageRect: { x: 0, y: 0, w: VIEW_W, h: VIEW_H },
+    nonce: 1,
+    toScreen: (u, v) => ({ x: u * VIEW_W, y: v * VIEW_H }),
+    toImage: (x, y) => ({ x: x / VIEW_W, y: y / VIEW_H }),
+    radiusToScreen: (r) => r * VIEW_H,
+    radiusToImage: (px) => px / VIEW_H,
+    region: { x: 0, y: 0, width: 1, height: 1 },
+    imageAspect: VIEW_W / VIEW_H,
+    zoomScale: 1,
+  };
   let maskId: string | null = null;
   let nextSlider = 0;
 
@@ -120,7 +172,18 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     setDynParams: setBag,
     commitEdit: async (label: string) => void commits.push(label),
   });
-  const developStore = { getState: developState };
+  type DevelopState = ReturnType<typeof developState>;
+  const developStore = {
+    getState: developState,
+    subscribe: (listener: (state: DevelopState, prev: DevelopState) => void) => {
+      let prev = developState();
+      return photo.subscribe(() => {
+        const next = developState();
+        listener(next, prev);
+        prev = next;
+      });
+    },
+  };
 
   const members: FakeMembers = {
     version: 1,
@@ -137,13 +200,33 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       useParamScope,
       setPickDrag: (tool) => pick.setState({ held: tool }),
       usePickDragHeld: () => pick((s) => s.held !== null),
-      sampleView: async (point, paramBag) => {
-        samples.push({ point, paramBag });
-        return sample;
+      captureFloatFrame: async (params, options) => {
+        captures.push({ params, options });
+        if (!frame) return null;
+        return {
+          ...frame,
+          data: frame.data.slice(),
+          space: options?.space ?? { encoding: "linear", primaries: "rec709" },
+          point: options?.point ?? "pre-output",
+        };
       },
+      // Typed as always present; Safelight 3.2.8 has none, which a test sets.
+      get capturePoints() {
+        return capturePoints as readonly CapturePoint[];
+      },
+      setViewValues: (values) => void viewValues.push(values),
+      setCanvasTool: (tool) => canvas.setState({ tool }),
+      useCanvasToolHeld: () => canvas((s) => s.tool !== null),
+      useDevelopOverlay: () => overlayState,
+      framePoint: (_el, clientX, clientY) => ({ x: clientX, y: clientY }),
     },
     ui: ui as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: developStore as unknown as SafelightAPI["stores"]["useDevelopStore"] },
+    settings: {
+      get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
+      set: (key, value) => void settings.set(key, value),
+    },
+    cursors: { resolve: (token) => token },
   };
 
   return {
@@ -155,11 +238,16 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     unregistered,
     replace: (params) => photo.setState({ params: { ...params } }),
     setMask: (id) => void (maskId = id),
-    setSample: (rgb) => void (sample = rgb),
-    samples,
     pickDrag: () => pick.getState().held,
     releasePickDrag: () => pick.setState({ held: null }),
     switchPhoto: (id) => photo.setState({ photoId: id }),
+    setFrame: (next) => void (frame = next),
+    captures,
+    setCapturePoints: (points) => void (capturePoints = points),
+    viewValues,
+    canvasTool: () => canvas.getState().tool,
+    releaseCanvasTool: () => canvas.setState({ tool: null }),
+    settings,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));
@@ -189,6 +277,15 @@ const ui = {
       ...(props.options ?? []).map((o) => e("option", { key: o.value, value: o.value }, o.label)),
     ),
   Stack: (props: StackProps) => e("div", null, props.children),
+  Toggle: (props: ToggleProps) =>
+    e("input", {
+      type: "checkbox",
+      role: "switch",
+      "aria-label": props.ariaLabel ?? (typeof props.label === "string" ? props.label : undefined),
+      checked: props.checked,
+      onChange: (ev: React.ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.checked),
+    }),
+  Section: (props: SectionProps) => e("section", null, e("header", null, props.title, props.right), props.children),
 };
 
 /** Wraps a plain object so reading a member it lacks throws, naming the member. */

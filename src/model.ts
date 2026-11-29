@@ -9,12 +9,19 @@
 // patches or fewer the system is singular, and darktable fits smaller
 // affine maps instead, case by case. Per pixel (process) the affine part and
 // the patches' radial terms are summed in float, with darktable's fast
-// logarithm. The port follows both in the same order and precision, so it
-// agrees with darktable bit for bit (test/reference/dt_ref.c).
+// logarithm.
 //
-// References: darktable 5.6.1 src/iop/colorchecker.c (params version 2),
-// src/iop/gaussian_elimination.h, src/common/math.h (fastlog2, fastlog) and
-// src/common/colorspaces_inline_conversions.h (Lab, D50).
+// The port is Christian Bouhon's rework in libre-dt-lab (solve, mapScene),
+// which works on scene-linear RGB: a pixel goes to XYZ through the work
+// profile, to Lab, through the spline and back. In its XYZ colour space the
+// patches are normalised to an exposure anchor before the solve, so the
+// mapping keeps the image's exposure; an optional ridge smooths the spline.
+// The port follows it in the same order and precision, so it agrees with it
+// bit for bit (test/reference/scene_ref.c).
+//
+// References: libre-dt-lab src/iop/colorchecker.c at dbf303b7f (params
+// version 4); src/iop/gaussian_elimination.h, src/common/math.h (fastlog2,
+// fastlog) and src/common/colorspaces_inline_conversions.h (Lab, D50).
 
 export type Vec3 = readonly [number, number, number];
 
@@ -28,9 +35,27 @@ export interface Patch {
   target: Vec3;
 }
 
-export interface Params {
+export interface PatchSet {
   /** 0 to MAX_PATCHES of them, in grid order. */
   patches: readonly Patch[];
+}
+
+/** Where the spline is solved. "lab" takes the patches' Lab as it is; "xyz"
+ *  normalises them to the exposure anchor first (upstream's "CIE XYZ"). The
+ *  solve itself is in Lab either way. */
+export type ColourSpace = "lab" | "xyz";
+
+/** The patch whose luminance sets the exposure in XYZ: the brightest source,
+ *  the source nearest middle grey, or none. */
+export type Anchor = "white" | "grey" | "none";
+
+/** libre-dt-lab's params, version 4. */
+export interface Params extends PatchSet {
+  colourSpace: ColourSpace;
+  anchor: Anchor;
+  /** 0 to 1: the ridge on the spline's radial part, as a share of the
+   *  patches' mean radial term. 0 interpolates every patch exactly. */
+  smoothness: number;
 }
 
 /** colorchecker_Lab: the 24 ColorChecker patches, from Argyll's
@@ -62,20 +87,28 @@ export const COLORCHECKER_LAB: readonly Vec3[] = [
   [20.46, -0.08, -0.97], // black
 ];
 
-function deepFreeze(p: Params): Readonly<Params> {
+function deepFreeze<P extends PatchSet>(p: P): Readonly<P> {
   for (const patch of p.patches) Object.freeze(patch);
   Object.freeze(p.patches);
   return Object.freeze(p);
 }
 
-/** init(): the 24 ColorChecker patches, each its own target. darktable
- *  leaves the module off by default; at these params it changes nothing. */
+/** What legacy_params gives params of versions 1 to 3, and what upstream's
+ *  presets hold: Lab, the white patch, no smoothing. */
+export const LAB_SETTINGS = Object.freeze({ colourSpace: "lab", anchor: "white", smoothness: 0 } as const);
+
+/** init(): the 24 ColorChecker patches, each its own target, in XYZ against
+ *  the white patch. darktable leaves the module off by default; at these
+ *  params it changes nothing. */
 export const DEFAULT_PARAMS: Readonly<Params> = deepFreeze({
   patches: COLORCHECKER_LAB.map((lab) => ({ source: lab, target: lab })),
+  colourSpace: "xyz",
+  anchor: "white",
+  smoothness: 0,
 });
 
 /** Every target on its source: the mapping is the identity. */
-export const isIdle = (p: Params): boolean =>
+export const isIdle = (p: PatchSet): boolean =>
   p.patches.every((k) => k.source[0] === k.target[0] && k.source[1] === k.target[1] && k.source[2] === k.target[2]);
 
 // ── float arithmetic, as the C rounds it ────────────────────────────────────
@@ -180,12 +213,30 @@ export interface Solution {
   coeff: readonly [Float32Array, Float32Array, Float32Array];
 }
 
-/** commit_params, case for case. The params are darktable's floats. */
-export function solve(p: Params): Solution {
-  const N = Math.min(MAX_PATCHES, p.patches.length);
+/** The solution with the exposure scales around the spline: XYZ
+ *  is multiplied by scaleIn on the way in and by scaleOut on the way out.
+ *  Both are 1 in Lab. */
+export interface SceneSolution extends Solution {
+  scaleIn: number;
+  scaleOut: number;
+}
+
+const f3 = (v: Vec3): Vec3 => [f(v[0]), f(v[1]), f(v[2])];
+
+/** libre-dt-lab's _safe_ratio, the single patch's target / source: the
+ *  denominator held 1e-6 from zero, its sign kept, so a source on zero in
+ *  some channel can't give Inf or NaN. */
+const SAFE_RATIO_EPS = f(1e-6);
+const safeRatio = (num: number, den: number): number => {
+  const d = Math.abs(den) > SAFE_RATIO_EPS ? den : den < 0 || Object.is(den, -0) ? -SAFE_RATIO_EPS : SAFE_RATIO_EPS;
+  return f(num / d);
+};
+
+/** The solve itself, commit_params from the patch coordinates on: `src` and
+ *  `tgt` are floats, in the space the spline is solved in. */
+function solveSpline(src: readonly Vec3[], tgt: readonly Vec3[], smoothness: number): Solution {
+  const N = src.length;
   const N4 = N + 4;
-  const src = p.patches.slice(0, N).map((k): Vec3 => [f(k.source[0]), f(k.source[1]), f(k.source[2])]);
-  const tgt = p.patches.slice(0, N).map((k): Vec3 => [f(k.target[0]), f(k.target[1]), f(k.target[2])]);
   const sL = src.map((v) => v[0]);
   const sa = src.map((v) => v[1]);
   const sb = src.map((v) => v[2]);
@@ -213,9 +264,9 @@ export function solve(p: Params): Solution {
       break;
     case 1:
       // a constant factor per channel
-      cL[N + 1] = f(tL[0] / sL[0]);
-      ca[N + 2] = f(ta[0] / sa[0]);
-      cb[N + 3] = f(tb[0] / sb[0]);
+      cL[N + 1] = safeRatio(tL[0], sL[0]);
+      ca[N + 2] = safeRatio(ta[0], sa[0]);
+      cb[N + 3] = safeRatio(tb[0], sb[0]);
       break;
     case 2: {
       // a constant and the channel itself; a singular channel leaves the
@@ -297,6 +348,15 @@ export function solve(p: Params): Solution {
         A[i * N4 + N + 2] = A[(N + 2) * N4 + i] = sa[i];
         A[i * N4 + N + 3] = A[(N + 3) * N4 + i] = sb[i];
       }
+      // libre-dt-lab's ridge: λ, a share of the mean off-diagonal radial
+      // term, added down the radial block's diagonal, which turns the exact
+      // interpolation into an approximating spline. The identity survives it.
+      if (smoothness > 0 && N > 1) {
+        let rsum = 0;
+        for (let i = 0; i < N; ++i) for (let j = 0; j < N; ++j) if (i !== j) rsum += Math.abs(A[i * N4 + j]);
+        const lambda = f(smoothness * f(rsum / (N * (N - 1))));
+        for (let i = 0; i < N; ++i) A[i * N4 + i] += lambda;
+      }
       const piv = new Int32Array(N4);
       if (!gaussMakeTriangular(A, piv, N4)) break;
       for (const [t, c] of [
@@ -314,10 +374,92 @@ export function solve(p: Params): Solution {
   return { count: N, sources: src, coeff: [cL, ca, cb] };
 }
 
+/** The raw XYZ a chart measurement kept for each patch (cached_measured_XYZ),
+ *  in patch order. While its calibration is pending, XYZ solves from it
+ *  rather than from the Lab worked out of it: on the source side, or on the
+ *  target side when the measurement is the target (a look). */
+export interface MeasuredXyz {
+  xyz: readonly Vec3[];
+  asTarget: boolean;
+}
+
+/** FLT_MAX: the anchor search's floor. */
+const FLT_MAX = 3.4028234663852886e38;
+const MIDDLE_GREY = f(0.18);
+const SCALE_FLOOR = f(1e-6);
+
+/** libre-dt-lab's commit_params, case for case. In XYZ each
+ *  patch's Lab goes to XYZ (or the measured XYZ is taken), the anchor's Y on
+ *  the source side sets ws and on the target side wt, and source and target,
+ *  divided by them, go back to Lab for the solve. The anchor is picked on
+ *  the source, which the target sliders never move. */
+export function solve(p: Params, measured?: MeasuredXyz): SceneSolution {
+  const patches = p.patches.slice(0, MAX_PATCHES);
+  const N = patches.length;
+  let src = patches.map((k) => f3(k.source));
+  let tgt = patches.map((k) => f3(k.target));
+  let scaleIn = 1;
+  let scaleOut = 1;
+  if (p.colourSpace === "xyz") {
+    const cached = measured && measured.xyz.length >= N ? measured : null;
+    const sXyz = src.map((lab, k) => (cached && !cached.asTarget ? f3(cached.xyz[k]) : xyzFromLab(lab)));
+    const tXyz = tgt.map((lab, k) => (cached && cached.asTarget ? f3(cached.xyz[k]) : xyzFromLab(lab)));
+    let ws = 1;
+    let wt = 1;
+    if (p.anchor !== "none" && N > 0) {
+      let best = 0;
+      let bestScore = -FLT_MAX;
+      for (let k = 0; k < N; k++) {
+        const Y = sXyz[k][1];
+        const score = p.anchor === "grey" ? -Math.abs(f(Y - MIDDLE_GREY)) : Y;
+        if (score > bestScore) {
+          bestScore = score;
+          best = k;
+        }
+      }
+      ws = sXyz[best][1];
+      wt = tXyz[best][1];
+    }
+    if (ws <= SCALE_FLOOR) ws = 1;
+    if (wt <= SCALE_FLOOR) wt = 1;
+    scaleIn = f(1 / ws);
+    scaleOut = ws;
+    src = sXyz.map((v) => labFromXyz([f(v[0] / ws), f(v[1] / ws), f(v[2] / ws)]));
+    tgt = tXyz.map((v) => labFromXyz([f(v[0] / wt), f(v[1] / wt), f(v[2] / wt)]));
+  }
+  return { ...solveSpline(src, tgt, f(p.smoothness)), scaleIn, scaleOut };
+}
+
+/** A pending chart calibration: each patch's measured Lab and the chart's
+ *  reference for it, in chart order. */
+export interface PreviewMeasurement {
+  measuredLab: readonly Vec3[];
+  referenceLab: readonly Vec3[];
+  /** Measure a look: the chart is the source and the measurement the
+   *  target, rather than the other way round. */
+  asTarget: boolean;
+  /** Keep each source's lightness on its target, so only the colours move. */
+  coloursOnly: boolean;
+}
+
+/** commit_params' effective patch set while a calibration is pending: the
+ *  measured patches in place of the edit's, the rest of the params kept. */
+export function previewParams(p: Params, m: PreviewMeasurement): Params {
+  const n = Math.min(MAX_PATCHES, m.referenceLab.length, m.measuredLab.length);
+  return {
+    ...p,
+    patches: Array.from({ length: n }, (_, k): Patch => {
+      const source = m.asTarget ? m.referenceLab[k] : m.measuredLab[k];
+      const target = m.asTarget ? m.measuredLab[k] : m.referenceLab[k];
+      return { source, target: m.coloursOnly ? [source[0], target[1], target[2]] : target };
+    }),
+  };
+}
+
 // ── process ─────────────────────────────────────────────────────────────────
 
 /** process() on one Lab pixel: the affine part, then each patch's radial
- *  term, summed in float in darktable's order. */
+ *  term, summed in float in upstream's order. */
 export function mapLab(s: Solution, lab: Vec3): Vec3 {
   const N = s.count;
   const [cL, ca, cb] = s.coeff;
@@ -396,16 +538,7 @@ function mul3(m: readonly number[], v: Vec3): Vec3 {
   ];
 }
 
-const labF = (t: number): number => (t > LAB_EPSILON ? Math.cbrt(t) : (LAB_KAPPA * t + 16) / 116);
 const labFInv = (v: number): number => (v > LAB_CBRT_EPSILON ? v * v * v : (116 * v - 16) / LAB_KAPPA);
-
-export function labFromLinearSrgb(rgb: Vec3): Vec3 {
-  const xyz = mul3(SRGB_TO_XYZ_D50, rgb);
-  const fx = labF(xyz[0] / D50_WHITE[0]);
-  const fy = labF(xyz[1] / D50_WHITE[1]);
-  const fz = labF(xyz[2] / D50_WHITE[2]);
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
 
 export function linearSrgbFromLab([L, a, b]: Vec3): Vec3 {
   const fy = (L + 16) / 116;
@@ -414,20 +547,76 @@ export function linearSrgbFromLab([L, a, b]: Vec3): Vec3 {
   return mul3(XYZ_D50_TO_SRGB, [labFInv(fx) * D50_WHITE[0], labFInv(fy) * D50_WHITE[1], labFInv(fz) * D50_WHITE[2]]);
 }
 
-/** A display-encoded colour in D50 Lab, as the stage reads it. */
-export function labFromDisplay(c: Vec3): Vec3 {
-  return labFromLinearSrgb([decodePerceptual(c[0]), decodePerceptual(c[1]), decodePerceptual(c[2])]);
-}
-
 /** Lab → display-encoded sRGB, signed and unclipped. */
 export function displayFromLab(lab: Vec3): Vec3 {
   const rgb = linearSrgbFromLab(lab);
   return [encodePerceptual(rgb[0]), encodePerceptual(rgb[1]), encodePerceptual(rgb[2])];
 }
 
-/** The whole per-pixel path on a display-encoded pixel: decode, Lab, the
- *  spline, back, encode. Idle params return the pixel as it came. */
-export function processPixel(p: Params, c: Vec3): Vec3 {
-  if (isIdle(p)) return c;
-  return displayFromLab(mapLab(solve(p), labFromDisplay(c)));
+// ── Lab and XYZ in float, and the work profile ──────────────────────────────
+
+/** dt_XYZ_to_Lab and dt_Lab_to_XYZ's constants, as the floats C folds them
+ *  to. */
+export const LAB_FLOAT = Object.freeze({
+  epsilon: f(216 / 24389),
+  kappa: f(24389 / 27),
+  /** lab_f_inv's threshold, cbrtf(epsilon) as darktable writes it. */
+  cbrtEpsilon: f(0.20689655172413796),
+  white: Object.freeze([f(0.9642), 1, f(0.8249)] as const),
+  whiteInverse: Object.freeze([f(1 / f(0.9642)), 1, f(1 / f(0.8249))] as const),
+  /** dt_Lab_to_XYZ's scales for a, L and b: 1/500, 1/116 and -1/200. */
+  a: f(1 / 500),
+  L: f(1 / 116),
+  b: f(-1 / 200),
+});
+const LF = LAB_FLOAT;
+
+/** cbrtf, as a correctly rounded float. */
+const cbrtf = (x: number): number => f(Math.cbrt(x));
+
+const labFFloat = (x: number): number => (x > LF.epsilon ? cbrtf(x) : f(f(f(LF.kappa * x) + 16) / 116));
+const labFInvFloat = (x: number): number => (x > LF.cbrtEpsilon ? f(f(x * x) * x) : f(f(f(116 * x) - 16) / LF.kappa));
+
+/** dt_XYZ_to_Lab, D50, in float. */
+export function labFromXyz(xyz: Vec3): Vec3 {
+  const fx = labFFloat(f(xyz[0] * LF.whiteInverse[0]));
+  const fy = labFFloat(f(xyz[1]));
+  const fz = labFFloat(f(xyz[2] * LF.whiteInverse[2]));
+  return [f(f(116 * fy) - 16), f(500 * f(fx - fy)), f(-200 * f(fz - fy))];
+}
+
+/** dt_Lab_to_XYZ, D50, in float. */
+export function xyzFromLab(lab: Vec3): Vec3 {
+  const sa = f(f(lab[1] + 0) * LF.a);
+  const sL = f(f(lab[0] + 16) * LF.L);
+  const sb = f(f(lab[2] + 0) * LF.b);
+  return [f(LF.white[0] * labFInvFloat(f(sa + sL))), labFInvFloat(f(sL + f(sL * 0))), f(LF.white[2] * labFInvFloat(f(sb + sL)))];
+}
+
+/** The work profile, row-major: linear Rec.709 to XYZ D50 (SRGB_TO_XYZ_D50)
+ *  and back by its exact inverse, as the floats the shader holds. */
+export const XYZ_FROM_RGB: Float32Array = Float32Array.from(SRGB_TO_XYZ_D50);
+export const RGB_FROM_XYZ: Float32Array = Float32Array.from(XYZ_D50_TO_SRGB);
+
+/** A row-major 3×3 on a vector, each row summed left to right in float. */
+function mul3Float(m: Float32Array, v: Vec3): Vec3 {
+  const row = (r: number) => f(f(f(m[3 * r] * v[0]) + f(m[3 * r + 1] * v[1])) + f(m[3 * r + 2] * v[2]));
+  return [row(0), row(1), row(2)];
+}
+
+/** process() on one linear Rec.709 pixel: to XYZ, times scaleIn, to Lab,
+ *  the spline, back to XYZ, times scaleOut, and to RGB. Alpha is the
+ *  caller's: process() keeps it. */
+export function mapScene(s: SceneSolution, rgb: Vec3): Vec3 {
+  const xyz = mul3Float(XYZ_FROM_RGB, f3(rgb));
+  const lab = labFromXyz([f(xyz[0] * s.scaleIn), f(xyz[1] * s.scaleIn), f(xyz[2] * s.scaleIn)]);
+  const out = xyzFromLab(mapLab(s, lab));
+  return mul3Float(RGB_FROM_XYZ, [f(out[0] * s.scaleOut), f(out[1] * s.scaleOut), f(out[2] * s.scaleOut)]);
+}
+
+/** The whole per-pixel path. Idle params return the pixel as it
+ *  came, as the stage left out of the program does. */
+export function processScenePixel(p: Params, rgb: Vec3, measured?: MeasuredXyz): Vec3 {
+  if (isIdle(p)) return rgb;
+  return mapScene(solve(p, measured), rgb);
 }
