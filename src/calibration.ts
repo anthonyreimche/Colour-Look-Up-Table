@@ -73,7 +73,9 @@ let stopPhotoWatch: (() => void) | null = null;
 const isPoint = (v: unknown): v is Point =>
   typeof v === "object" && v !== null && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
 
-const readBox = (v: unknown): Quad | null => (Array.isArray(v) && v.length === 4 && v.every(isPoint) ? (v as unknown as Quad) : null);
+const isQuad = (v: unknown): v is Quad => Array.isArray(v) && v.length === 4 && v.every(isPoint);
+
+const readBox = (v: unknown): Quad | null => (isQuad(v) ? v : null);
 
 const sameVec = (a: Vec3, b: unknown): boolean => Array.isArray(b) && b.length === 3 && a.every((x, i) => x === b[i]);
 

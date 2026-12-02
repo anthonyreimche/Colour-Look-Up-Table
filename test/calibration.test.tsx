@@ -13,6 +13,7 @@ import { CHARTS } from "../src/charts";
 import { activate, deactivate } from "../src/index";
 import { DEFAULT_PARAMS, linearSrgbFromLab, previewParams, type Params, type Vec3 } from "../src/model";
 import { ColourLutPanel } from "../src/Panel";
+import { store } from "../src/store";
 import { SCENE_UNIFORM_KEYS, readSceneParams, sceneBagPatch, sceneKey } from "../src/scene-params";
 import { VIEW_H, VIEW_W, fakeApi, type Rig } from "./support/fake-api";
 
@@ -76,6 +77,112 @@ describe("the calibration section", () => {
     expect((calibrate() as HTMLInputElement).checked).toBe(false);
   });
 
+  it("explains itself on its header's title and switch, not across the whole section", () => {
+    const root = open();
+    fireEvent.click(calibrate());
+    const tip = /^Fill the patches with the colours of a colour chart/;
+    expect(screen.getByText("Calibrate with a colour chart").getAttribute("title")).toMatch(tip);
+    expect(calibrate().getAttribute("title")).toMatch(tip);
+    expect(root.querySelector("section")?.closest("[title]")).toBeNull();
+  });
+
+  it("gives its controls their own tooltips, with no wrapper around them", () => {
+    const root = open();
+    fireEvent.click(calibrate());
+    const scale = rig.sliders(root).find((s) => s.label === "Patch scale");
+    expect(scale?.title).toMatch(/^How much of each patch is read/);
+    expect(screen.getByText(/^Patch scale /).parentElement?.closest("[title]")).toBeNull();
+    for (const [name, tip] of [
+      ["Measure as target", /^Write the measurement as the target/],
+      ["Measure only the colours, not the luminance", /^Keep the source's lightness/],
+    ] as const) {
+      const toggle = screen.getByRole("switch", { name });
+      expect(toggle.getAttribute("title")).toMatch(tip);
+      expect(toggle.parentElement?.closest("[title]")).toBeNull();
+    }
+  });
+
+  it("lines its toggles' switches up with the header's, at the row's end", () => {
+    open();
+    fireEvent.click(calibrate());
+    for (const name of ["Measure as target", "Measure only the colours, not the luminance"]) {
+      const label = screen.getByText(name);
+      expect(label.getAttribute("data-kit-text")).toBe("sm");
+      const row = label.closest("[data-row]");
+      expect(row?.getAttribute("data-justify")).toBe("space-between");
+      expect(row?.lastElementChild).toBe(screen.getByRole("switch", { name }));
+    }
+  });
+
+  it("steps the patch scale by 0.01, so its value fits core's value box", () => {
+    const root = open();
+    fireEvent.click(calibrate());
+    const scale = () => rig.sliders(root).find((s) => s.label === "Patch scale");
+    expect(scale()?.step).toBe(0.01);
+    act(() => scale()?.onChange(0.537));
+    expect(calibration().getState().safety).toBe(0.54);
+    expect(scale()?.value).toBe(0.54);
+    act(() => scale()?.onChange(0.5712));
+    expect(scale()?.value).toBe(0.57);
+    act(() => scale()?.onChange(1.5));
+    expect(calibration().getState().safety).toBe(1);
+  });
+
+  it("lets its buttons wrap in a narrow dock, keeping Measure and Accept together", () => {
+    open();
+    fireEvent.click(calibrate());
+    const pair = screen.getByRole("button", { name: "Measure" }).closest("[data-row]");
+    expect(pair?.contains(screen.getByRole("button", { name: "Accept" }))).toBe(true);
+    expect(pair?.contains(screen.getByRole("button", { name: "Reuse last calibration" }))).toBe(false);
+    expect(pair?.getAttribute("data-wrap")).toBeNull();
+    const row = pair?.parentElement?.closest("[data-row]");
+    expect(row?.contains(screen.getByRole("button", { name: "Reuse last calibration" }))).toBe(true);
+    expect(row?.getAttribute("data-wrap")).toBe("true");
+  });
+
+  it("flips a toggle from its label, as core's Preferences rows do", () => {
+    open();
+    fireEvent.click(calibrate());
+    for (const [name, read] of [
+      ["Measure as target", () => calibration().getState().asTarget],
+      ["Measure only the colours, not the luminance", () => calibration().getState().coloursOnly],
+    ] as const) {
+      const before = read();
+      fireEvent.click(screen.getByText(name));
+      expect(read()).toBe(!before);
+      expect((screen.getByRole("switch", { name }) as HTMLInputElement).checked).toBe(!before);
+    }
+  });
+
+  it("stays on, with the picker, when the panel floats or docks again", async () => {
+    open();
+    fireEvent.click(calibrate());
+    fireEvent.click(screen.getByRole("button", { name: "Pick a colour" }));
+    drawOverlay();
+    await measure();
+    act(() => {
+      cleanup();
+      render(<ColourLutPanel />);
+    });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(calibration().getState().open).toBe(true);
+    expect(calibration().getState().pending).not.toBeNull();
+    expect(rig.canvasTool()).not.toBeNull();
+    expect(store().getState().picking).toBe(true);
+    expect((calibrate() as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("ends with the picker once the panel is closed", async () => {
+    open();
+    fireEvent.click(calibrate());
+    fireEvent.click(screen.getByRole("button", { name: "Pick a colour" }));
+    cleanup();
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(calibration().getState().open).toBe(false);
+    expect(rig.canvasTool()).toBeNull();
+    expect(store().getState().picking).toBe(false);
+  });
+
   it("is not offered in a mask's panel", () => {
     rig = fakeApi(sceneBagPatch(DEFAULT_PARAMS));
     activate(rig.api);
@@ -109,8 +216,22 @@ describe("measuring", () => {
     expect(view?.[sceneKey("active")]).toBe(1);
     expect(rig.params()).toEqual(sceneBagPatch(DEFAULT_PARAMS));
     expect(rig.commits).toEqual([]);
-    expect(screen.getByText(/^Source accuracy: /)).toBeTruthy();
+    expect(screen.getByText("Source accuracy").tagName).toBe("LABEL");
+    expect(screen.getByText("Source accuracy").getAttribute("title")).toMatch(/^ΔE is the CIE 2000 colour difference/);
+    expect(screen.getByText("Source accuracy").parentElement?.closest("[title]")).toBeNull();
+    expect(screen.getByText(/^(very good|good|passable|bad)$/)).toBeTruthy();
     expect(screen.getByText(/^Input ΔE: avg\. \d+\.\d\d; max\. \d+\.\d\d \(patch \d+\)$/)).toBeTruthy();
+  });
+
+  it("shows the accuracy in the kit's text, which follows the UI scale", async () => {
+    open();
+    fireEvent.click(calibrate());
+    drawOverlay();
+    await measure();
+    const verdict = screen.getByText(/^(very good|good|passable|bad)$/);
+    const detail = screen.getByText(/^Input ΔE: /);
+    expect(verdict.getAttribute("data-kit-text")).toBe("sm");
+    expect(detail.getAttribute("data-kit-text")).toBe("sm");
   });
 
   it("falls back to the scene with this stage off on a host without stage-input", async () => {

@@ -25,7 +25,7 @@ channel, four fit an affine map.
   **exposure reference** before the spline is fitted, the white patch or the
   patch nearest middle grey, so the mapping corrects colour without changing
   the photo's exposure. *Lab* takes the patches' Lab values as they are.
-- **Colour smoothness** loosens the spline from passing exactly through every
+- **Smoothness** loosens the spline from passing exactly through every
   patch, which keeps steep regions of the mapping (between blue and green,
   say) from sharpening noise and edges. A table whose targets sit on their
   colours stays unchanged whatever the smoothness.
@@ -52,27 +52,32 @@ from them.
   - **right-click** deletes it, moving the rest up;
   - **Shift+click** with the picker on puts the picked colour there (on an
     empty cell, as a new patch).
+
+  Each cell is a tab stop too: **Enter** or **Space** selects,
+  **Shift+Enter** places the picked colour, **Backspace** resets,
+  **Delete** deletes, and the **arrow keys** move between cells.
 - **Patch**, with the **colour picker** beside it. With the picker on, click
   the photo to select the patch nearest that colour; the picker reads the
   photo as this tool receives it, and stays on until you press it again or
   Esc.
-- **Lightness**, **Green-magenta offset**, **Blue-yellow offset** and
-  **Saturation** move the selected patch's target. Saturation scales
-  green-magenta and blue-yellow together, so the hue stays.
+- **Lightness**, **Tint** (green to magenta), **Blue-yellow** and
+  **Saturation** move the selected patch's target, in steps of 0.1.
+  Saturation scales tint and blue-yellow together, so the hue stays.
 - **Target colour**: *Relative* (the default) shows the sliders as offsets
   from the patch's colour; *Absolute* shows the target's Lab values.
   Double-click a slider to put that channel back on the patch's colour.
 - **Colour space** (*CIE Lab* or *CIE XYZ*), **Exposure reference** (*White
-  patch*, *Middle grey* or *None*, in XYZ only) and **Colour smoothness**
-  (0 to 100 %), as described above.
+  patch*, *Middle grey* or *None*, in XYZ only) and **Smoothness** (0 to
+  100, in steps of 0.5), as described above.
 
 **Calibrate with a colour chart:** switch the section on and a box appears
 over the photo. Drag its four corners onto the chart's corners (double-click
 puts the box back at the view); the box stays where you leave it for the next
 photo. Each patch shows as a square with the chart's colour as a dot.
 
-- **Chart**: X-Rite ColorChecker 24 before or after 2014, Datacolor
-  SpyderCheckr 24 or 48 before or after 2018, or SpyderCheckr Photo.
+- **Chart**: Xrite ColorChecker 24 before or after 2014, Datacolor
+  SpyderCheckr 24 or 48 before or after 2018, or Datacolor SpyderCheckr
+  Photo, as the menu names them.
 - **Patch scale**: how much of each patch is read, from its centre out.
 - **Measure as target** writes the measurement as the targets and the chart
   as the colours, which turns a calibration into a look: a film simulation
@@ -139,6 +144,8 @@ below).
 - Closing the calibration section drops a pending measurement; upstream keeps
   previewing it while collapsed.
 - The picker averages the 5×5 pixels around the click.
+- The sliders step by 0.1 rather than 0.01, so their values fit the panel's
+  value box.
 - With both *Measure as target* and *Measure only the colours* on, the
   preview solves from the targets' Lab rather than the measured XYZ, whose
   lightness the targets no longer have, so it shows what Accept writes.
@@ -161,8 +168,10 @@ patch extraction and the accuracy readout.
 
 The tests also hold the stage to what Safelight accepts from an extension:
 no uniform array longer than 64 elements, so the 49 patches' spline rows
-are split over two arrays, and 81 uniform rows in all. The shader hasn't
-been checked on a GPU yet.
+are split over two arrays, and 81 uniform rows in all. In the app, on
+Direct3D 11, the stage renders as the tests predict: an edit moves only the
+colours near the edited patch, all eight presets render, and no frame comes
+out NaN or black.
 
 ## Development
 

@@ -10,7 +10,11 @@
 // Testing Library can drive them. The develop store holds the same bag, with
 // what the header's reset and the picker use. `getParams` reads the bag as it
 // is now, as the host's does, which a drag faster than React's renders
-// relies on. A test can open the panel as a mask's (`maskId`), press the
+// relies on. Its undo and redo are recorded, and keybindings.matches reads
+// a few of core's default combos (or a rebind) the way core does, leaving
+// Ctrl+Z, Ctrl+Shift+C and the like to a keyboard-capture target as to a text
+// field; keybindings.list lists those actions. A test can open the panel as a
+// mask's (`maskId`), press the
 // pick-drag tool the extension holds, and say what a float capture reads.
 
 import * as React from "react";
@@ -34,7 +38,9 @@ import type {
   SelectProps,
   SliderProps,
   StackProps,
+  TextProps,
   ToggleProps,
+  UITokens,
 } from "../../src/safelight";
 import { EXT_ID as EXTENSION_ID } from "../../src/scene-params";
 
@@ -54,10 +60,11 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
     | "useDevelopOverlay"
     | "framePoint"
   >;
-  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack" | "Toggle" | "Section">;
+  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack" | "Text" | "Toggle" | "Section" | "tokens">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
   settings: Pick<SafelightAPI["settings"], "get" | "set">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
+  keybindings: Pick<SafelightAPI["keybindings"], "matches" | "list">;
 };
 
 export interface Capture {
@@ -106,7 +113,21 @@ export interface Rig {
   releaseCanvasTool(): void;
   /** The extension's stored settings. */
   settings: Map<string, unknown>;
+  /** Every undo and redo of the develop store, in order. */
+  historyMoves: ("undo" | "redo")[];
+  /** Rebinds an action, as Preferences ▸ Shortcuts would. */
+  bind(actionId: string, combos: string[]): void;
 }
+
+// Core's typesIntoField: a keyboard-capture target keeps these Ctrl combos as
+// a text field keeps its own copy, paste, undo and select-all.
+const TEXT_EDIT_KEYS = new Set(["c", "v", "x", "z", "y", "a"]);
+
+/** The combo a keydown gives, in core's grammar, as on a US layout. */
+const comboOf = (e: KeyboardEvent): string =>
+  [e.ctrlKey || e.metaKey ? "Ctrl" : "", e.shiftKey ? "Shift" : "", e.altKey ? "Alt" : "", e.key.length === 1 ? e.key.toUpperCase() : e.key]
+    .filter(Boolean)
+    .join("+");
 
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const panels: PanelContribution[] = [];
@@ -123,6 +144,15 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const viewValues: (Record<string, unknown> | null)[] = [];
   const settings = new Map<string, unknown>();
   const canvas = create<{ tool: CanvasTool | null }>()(() => ({ tool: null }));
+  const historyMoves: ("undo" | "redo")[] = [];
+  const bindings = new Map<string, string[]>([
+    ["develop.undo", ["Ctrl+Z"]],
+    ["develop.redo", ["Ctrl+Shift+Z", "Ctrl+Y"]],
+    ["develop.colorAssessment", ["Ctrl+B"]],
+    ["photo.copySettings", ["Ctrl+Shift+C"]],
+    ["photo.pasteSettings", ["Ctrl+Shift+V"]],
+    ["app.extensions", ["Ctrl+Shift+X"]],
+  ]);
   const overlayState: DevelopOverlayState = {
     rect: { x: 0, y: 0, w: VIEW_W, h: VIEW_H },
     imageRect: { x: 0, y: 0, w: VIEW_W, h: VIEW_H },
@@ -171,6 +201,8 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     paramBag: photo.getState().params,
     setDynParams: setBag,
     commitEdit: async (label: string) => void commits.push(label),
+    undo: () => void historyMoves.push("undo"),
+    redo: () => void historyMoves.push("redo"),
   });
   type DevelopState = ReturnType<typeof developState>;
   const developStore = {
@@ -227,6 +259,17 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       set: (key, value) => void settings.set(key, value),
     },
     cursors: { resolve: (token) => token },
+    keybindings: {
+      matches: (ev, actionId) => {
+        if (!(ev instanceof KeyboardEvent)) return false;
+        const t = ev.target;
+        const ctrl = ev.ctrlKey || ev.metaKey;
+        if (t instanceof HTMLElement && t.dataset.keyboardCapture != null && (!ctrl || TEXT_EDIT_KEYS.has(ev.key.toLowerCase()))) return false;
+        return bindings.get(actionId)?.includes(comboOf(ev)) ?? false;
+      },
+      list: () =>
+        Array.from(bindings, ([id, combos]) => ({ id, label: id, category: "General" as const, combo: combos[0] ?? "", kind: "press" as const })),
+    },
   };
 
   return {
@@ -248,6 +291,8 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     canvasTool: () => canvas.getState().tool,
     releaseCanvasTool: () => canvas.setState({ tool: null }),
     settings,
+    historyMoves,
+    bind: (actionId, combos) => void bindings.set(actionId, combos),
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));
@@ -259,11 +304,52 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
 
 const e = React.createElement;
 
+const tokens: UITokens = {
+  surface0: "var(--color-surface-0)",
+  surface1: "var(--color-surface-1)",
+  surface2: "var(--color-surface-2)",
+  surface3: "var(--color-surface-3)",
+  surface4: "var(--color-surface-4)",
+  border: "var(--color-border)",
+  borderSubtle: "var(--color-border-subtle)",
+  textPrimary: "var(--color-text-primary)",
+  textSecondary: "var(--color-text-secondary)",
+  textMuted: "var(--color-text-muted)",
+  accent: "var(--color-accent)",
+  accentHover: "var(--color-accent-hover)",
+  sliderFill: "var(--color-slider-fill)",
+  rating: "var(--color-rating)",
+  labelRed: "var(--color-label-red)",
+  labelYellow: "var(--color-label-yellow)",
+  labelGreen: "var(--color-label-green)",
+  labelBlue: "var(--color-label-blue)",
+  labelPurple: "var(--color-label-purple)",
+  white: "var(--color-white)",
+  fontMono: "var(--font-mono)",
+  fontCode: "var(--font-code)",
+  text2xs: "var(--sl-text-2xs)",
+  textXs: "var(--sl-text-xs)",
+  textSm: "var(--sl-text-sm)",
+  headingCase: "var(--sl-heading-case)",
+  headingTracking: "var(--sl-heading-tracking)",
+  shadowMenu: "var(--shadow-menu)",
+  shadowOverlay: "var(--shadow-overlay)",
+  scrim: "var(--color-scrim)",
+  warning: "var(--color-warning)",
+  danger: "var(--color-danger)",
+  rowSelected: "var(--sl-row-selected)",
+};
+
 const ui = {
   Button: ({ active, size: _size, variant: _variant, full: _full, ...rest }: ButtonProps) =>
     e("button", { ...rest, "data-active": active ? "true" : "false" }),
-  Field: (props: FieldProps) => e("label", null, props.label, props.children),
-  Row: (props: RowProps) => e("div", null, props.children),
+  Field: (props: FieldProps) => e("label", { title: props.title }, props.label, props.children),
+  Row: (props: RowProps) =>
+    e(
+      "div",
+      { "data-row": "", "data-align": props.align, "data-justify": props.justify, "data-wrap": props.wrap ? "true" : undefined },
+      props.children,
+    ),
   Select: (props: SelectProps) =>
     e(
       "select",
@@ -276,16 +362,21 @@ const ui = {
       props.placeholder !== undefined ? e("option", { value: "" }, props.placeholder) : null,
       ...(props.options ?? []).map((o) => e("option", { key: o.value, value: o.value }, o.label)),
     ),
-  Stack: (props: StackProps) => e("div", null, props.children),
+  Stack: (props: StackProps) => e("div", { "data-gap": props.gap, style: props.style }, props.children),
+  Text: (props: TextProps) =>
+    e("span", { "data-kit-text": props.size ?? "sm", "data-tone": props.tone ?? "primary", title: props.title }, props.children),
   Toggle: (props: ToggleProps) =>
     e("input", {
       type: "checkbox",
       role: "switch",
       "aria-label": props.ariaLabel ?? (typeof props.label === "string" ? props.label : undefined),
+      title: props.title,
       checked: props.checked,
       onChange: (ev: React.ChangeEvent<HTMLInputElement>) => props.onChange(ev.target.checked),
     }),
-  Section: (props: SectionProps) => e("section", null, e("header", null, props.title, props.right), props.children),
+  Section: (props: SectionProps) =>
+    e("section", null, e("header", null, e("span", { title: props.titleTip }, props.title), props.right), props.children),
+  tokens,
 };
 
 /** Wraps a plain object so reading a member it lacks throws, naming the member. */

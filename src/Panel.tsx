@@ -1,7 +1,7 @@
 // The Colour Look Up Table panel in upstream's order: a preset menu, the
 // patch chart, the patch selector with its colour picker, the lightness,
-// green-magenta, blue-yellow and saturation sliders for the selected patch's
-// target, whether those show offsets from the patch's colour or Lab values,
+// tint (green-magenta), blue-yellow and saturation sliders for the selected
+// patch's target, whether those show offsets from the patch's colour or Lab values,
 // then the colour space, the exposure reference (XYZ only), the colour
 // smoothness, and calibrating with a colour chart. A drag writes the scope
 // live and commits on release, so one gesture is one undo step; saturation
@@ -11,6 +11,9 @@
 // It edits whatever useParamScope hands it: the photo's bag in the dock, a
 // mask's in the Masking panel's Adjust tab. The picker and the chart read
 // the photo, so a mask's panel shows neither.
+//
+// The sliders step by 0.1: core's value box is 48 px wide, and a 0.01 step
+// on these ranges gives six characters ("+17.89") that Larger text cuts.
 
 import {
   accept,
@@ -85,9 +88,74 @@ const TIPS = {
 
 type Edit = (p: Params, k: number, v: number, absolute: boolean) => Params;
 
+const STEP = 0.1;
+const SMOOTHNESS_STEP = 0.5;
+
+/** A value on the sliders' 0.1 step, as core prints it raw; a tiny negative
+ *  offset reads 0, not -0. Core leaves a typed value off the step, so what is
+ *  stored is snapped too, or the box would misstate it. */
+const snap = (v: number): number => Math.round(v * 10) / 10 || 0;
+
+/** A changed value as stored: snapped, except the reset value, which core
+ *  passes as given on a double-click. In Absolute mode that is the patch's
+ *  own colour, off the step, and only the exact value restores it. */
+const stored = (v: number, reset: number): number => (v === reset ? v : snap(v));
+
+/** Smoothness in percent on its 0.5 step. A typed value can fall outside
+ *  0 to 100, and a bag past 1 reads as the defaults. */
+const smoothnessPercent = (v: number): number => Math.min(100, Math.max(0, Math.round(v / SMOOTHNESS_STEP) * SMOOTHNESS_STEP));
+
+const SCALE_STEP = 0.01;
+
+/** The patch scale on its 0.01 step, within 0 to 1; dividing rather than
+ *  multiplying by the step keeps 0.57 from printing as 0.5700000000000001. */
+const patchScale = (v: number): number => Math.min(1, Math.max(0, Math.round(v * 100) / 100));
+
+// A dock panel unmounts and mounts again when it floats or docks back, so the
+// picker and calibration end only once no dock copy has come back by the
+// next task.
+let dockPanels = 0;
+let closing: ReturnType<typeof setTimeout> | null = null;
+
+/** Drops a pending close, for deactivate(), which ends both itself. */
+export function forgetPanelClose(): void {
+  if (closing !== null) clearTimeout(closing);
+  closing = null;
+  dockPanels = 0;
+}
+
+function endWhenClosed(): void {
+  if (closing !== null) clearTimeout(closing);
+  closing = setTimeout(() => {
+    closing = null;
+    if (dockPanels > 0) return;
+    store().getState().setPicking(false);
+    if (calibration().getState().open) {
+      setOpen(false);
+      releaseChartTool();
+    }
+  }, 0);
+}
+
+/** A switch with its label before it and the switch at the row's end, in line
+ *  with a Section header's. Core's Preferences ToggleField lays out the same
+ *  way; the kit Toggle puts its switch straight after the label. The row is a
+ *  label, so a click on the text flips the switch as ToggleField's does. */
+function ToggleRow({ label, title, checked, onChange }: { label: string; title: string; checked: boolean; onChange(checked: boolean): void }) {
+  const { Row, Text, Toggle } = api.ui;
+  return (
+    <label style={{ display: "block" }}>
+      <Row gap={8} align="center" justify="space-between">
+        <Text title={title}>{label}</Text>
+        <Toggle ariaLabel={label} title={title} checked={checked} onChange={onChange} />
+      </Row>
+    </label>
+  );
+}
+
 function Calibration({ onAccept, onReuse }: { onAccept(): void; onReuse(): void }) {
   const { Slider } = api.components;
-  const { Button, Field, Row, Select, Stack, Toggle } = api.ui;
+  const { Button, Field, Row, Select, Stack, Text } = api.ui;
   const state = calibration()((s) => s);
   const accuracy = state.accuracy?.summary;
   return (
@@ -101,36 +169,47 @@ function Calibration({ onAccept, onReuse }: { onAccept(): void; onReuse(): void 
           onChange={(v) => setChart(Number(v))}
         />
       </Field>
-      <div title={TIPS.safety}>
-        <Slider label="Patch scale" value={state.safety} min={0} max={1} step={0.001} defaultValue={0.5} onChange={setSafety} />
-      </div>
-      <div title={TIPS.asTarget}>
-        <Toggle label="Measure as target" ariaLabel="Measure as target" checked={state.asTarget} onChange={setAsTarget} />
-      </div>
-      <div title={TIPS.coloursOnly}>
-        <Toggle
-          label="Measure only the colours, not the luminance"
-          ariaLabel="Measure only the colours, not the luminance"
-          checked={state.coloursOnly}
-          onChange={setColoursOnly}
-        />
-      </div>
+      <Slider
+        label="Patch scale"
+        title={TIPS.safety}
+        value={patchScale(state.safety)}
+        min={0}
+        max={1}
+        step={SCALE_STEP}
+        defaultValue={0.5}
+        onChange={(v) => setSafety(patchScale(v))}
+      />
+      <ToggleRow label="Measure as target" title={TIPS.asTarget} checked={state.asTarget} onChange={setAsTarget} />
+      <ToggleRow
+        label="Measure only the colours, not the luminance"
+        title={TIPS.coloursOnly}
+        checked={state.coloursOnly}
+        onChange={setColoursOnly}
+      />
       {accuracy ? (
-        <div title={TIPS.accuracy}>
-          <div style={{ fontWeight: 600 }}>{`Source accuracy: ${RATING_LABEL[accuracy.rating]}`}</div>
-          <div>{`Input ΔE: avg. ${accuracy.avg.toFixed(2)}; max. ${accuracy.max.toFixed(2)} (patch ${accuracy.worst + 1})`}</div>
-        </div>
+        <Field label="Source accuracy" title={TIPS.accuracy}>
+          <Stack gap={2}>
+            <Text selectable>{RATING_LABEL[accuracy.rating]}</Text>
+            <Text selectable tone="secondary">
+              {`Input ΔE: avg. ${accuracy.avg.toFixed(2)}; max. ${accuracy.max.toFixed(2)} (patch ${accuracy.worst + 1})`}
+            </Text>
+          </Stack>
+        </Field>
       ) : null}
-      <Row gap={6} justify="end">
+      {/* Measure and Accept wrap as one, so a narrow dock never leaves Accept
+          alone on a line. */}
+      <Row gap={6} justify="end" wrap>
         <Button size="sm" title={TIPS.reuse} onClick={onReuse}>
           Reuse last calibration
         </Button>
-        <Button size="sm" title={TIPS.measure} onClick={() => void measure()}>
-          Measure
-        </Button>
-        <Button size="sm" title={TIPS.accept} disabled={state.pending === null} onClick={onAccept}>
-          Accept
-        </Button>
+        <Row gap={6}>
+          <Button size="sm" title={TIPS.measure} onClick={() => void measure()}>
+            Measure
+          </Button>
+          <Button size="sm" title={TIPS.accept} disabled={state.pending === null} onClick={onAccept}>
+            Accept
+          </Button>
+        </Row>
       </Row>
     </Stack>
   );
@@ -166,12 +245,10 @@ export function ColourLutPanel() {
   // taking the canvas, ends it. So does calibration, which holds the canvas.
   useEffect(() => {
     if (inMask) return;
+    dockPanels++;
     return () => {
-      store().getState().setPicking(false);
-      if (calibration().getState().open) {
-        setOpen(false);
-        releaseChartTool();
-      }
+      dockPanels--;
+      endWhenClosed();
     };
   }, [inMask]);
   useEffect(() => {
@@ -191,21 +268,21 @@ export function ColourLutPanel() {
   const k = Math.min(selected, count - 1);
   const values = k >= 0 ? sliderValues(p, k, absolute) : null;
   const source = k >= 0 ? p.patches[k].source : null;
+  const saturationReset = absolute && source ? Math.hypot(source[1], source[2]) : 0;
 
   const slider = (label: string, tip: string, value: number, range: { min: number; max: number }, reset: number, edit: Edit, track?: string) => (
-    <div title={tip}>
-      <Slider
-        label={label}
-        value={value}
-        min={range.min}
-        max={range.max}
-        step={0.01}
-        defaultValue={reset}
-        trackBackground={track}
-        onChange={(v) => apply(edit(live(), k, v, absolute))}
-        onCommit={() => commit(label.toLowerCase())}
-      />
-    </div>
+    <Slider
+      label={label}
+      title={tip}
+      value={snap(value)}
+      min={range.min}
+      max={range.max}
+      step={STEP}
+      defaultValue={reset}
+      trackBackground={track}
+      onChange={(v) => apply(edit(live(), k, stored(v, reset), absolute))}
+      onCommit={() => commit(label.toLowerCase())}
+    />
   );
 
   const setting = (patch: Partial<Params>, what: string) => {
@@ -214,7 +291,8 @@ export function ColourLutPanel() {
   };
 
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
+    // A mask's copy sits in the mask card, which insets its body already.
+    <Stack gap={6} style={inMask ? undefined : { padding: 12 }}>
       <Select
         ariaLabel="Colour Look Up Table preset"
         value=""
@@ -241,8 +319,10 @@ export function ColourLutPanel() {
       />
       {values && source ? (
         <>
-          <Row gap={6} align="center">
-            <div style={{ flex: 1 }}>
+          <Row gap={6} align="stretch">
+            {/* A flex box, not a block: a block's line box would stand the
+                row taller than the selector, and the picker stretched to it. */}
+            <div style={{ flex: 1, display: "flex", minWidth: 0 }}>
               <Select
                 ariaLabel="Patch"
                 title={TIPS.patch}
@@ -264,27 +344,28 @@ export function ColourLutPanel() {
               </Button>
             )}
           </Row>
-          {slider("Lightness", TIPS.L, values.L, RANGES.L, absolute ? source[0] : 0, setLightness)}
-          {slider("Green-magenta offset", TIPS.a, values.a, RANGES.ab, absolute ? source[1] : 0, setGreenMagenta, A_TRACK)}
-          {slider("Blue-yellow offset", TIPS.b, values.b, RANGES.ab, absolute ? source[2] : 0, setBlueYellow, B_TRACK)}
-          <div title={TIPS.C}>
+          <Stack gap={2}>
+            {slider("Lightness", TIPS.L, values.L, RANGES.L, absolute ? source[0] : 0, setLightness)}
+            {slider("Tint", TIPS.a, values.a, RANGES.ab, absolute ? source[1] : 0, setGreenMagenta, A_TRACK)}
+            {slider("Blue-yellow", TIPS.b, values.b, RANGES.ab, absolute ? source[2] : 0, setBlueYellow, B_TRACK)}
             <Slider
               label="Saturation"
-              value={values.C}
+              title={TIPS.C}
+              value={snap(values.C)}
               min={RANGES.C.min}
               max={RANGES.C.max}
-              step={0.01}
-              defaultValue={absolute ? Math.hypot(source[1], source[2]) : 0}
+              step={STEP}
+              defaultValue={saturationReset}
               onChange={(v) => {
                 saturationBase.current ??= live();
-                apply(setSaturation(saturationBase.current, k, v, absolute));
+                apply(setSaturation(saturationBase.current, k, stored(v, saturationReset), absolute));
               }}
               onCommit={() => {
                 saturationBase.current = null;
                 commit("saturation");
               }}
             />
-          </div>
+          </Stack>
           <Field label="Target colour">
             <Select
               ariaLabel="Target colour"
@@ -316,27 +397,25 @@ export function ColourLutPanel() {
           />
         </Field>
       ) : null}
-      <div title={TIPS.smoothness}>
-        <Slider
-          label="Colour smoothness"
-          value={100 * committed.smoothness}
-          min={0}
-          max={100}
-          step={0.5}
-          defaultValue={0}
-          onChange={(v) => apply({ ...live(), smoothness: v / 100 })}
-          onCommit={() => commit("colour smoothness")}
-        />
-      </div>
+      <Slider
+        label="Smoothness"
+        title={TIPS.smoothness}
+        value={smoothnessPercent(100 * committed.smoothness)}
+        min={0}
+        max={100}
+        step={SMOOTHNESS_STEP}
+        defaultValue={0}
+        onChange={(v) => apply({ ...live(), smoothness: smoothnessPercent(v) / 100 })}
+        onCommit={() => commit("smoothness")}
+      />
       {inMask ? null : (
-        <div title={TIPS.calibrate}>
-          <Section
-            title="Calibrate with a colour chart"
-            right={<Toggle ariaLabel="Calibrate with a colour chart" checked={calibrating} onChange={toggleCalibration} />}
-          >
-            {calibrating ? <Calibration onAccept={() => accept(scope)} onReuse={() => reuse(scope)} /> : null}
-          </Section>
-        </div>
+        <Section
+          title="Calibrate with a colour chart"
+          titleTip={TIPS.calibrate}
+          right={<Toggle ariaLabel="Calibrate with a colour chart" title={TIPS.calibrate} checked={calibrating} onChange={toggleCalibration} />}
+        >
+          {calibrating ? <Calibration onAccept={() => accept(scope)} onReuse={() => reuse(scope)} /> : null}
+        </Section>
       )}
     </Stack>
   );

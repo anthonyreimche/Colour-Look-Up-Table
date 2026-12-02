@@ -8,7 +8,7 @@
 // picker is on (picker.ts).
 
 import { calibration, cancelPreview, initCalibration, stopCalibration } from "./calibration";
-import { ColourLutPanel } from "./Panel";
+import { ColourLutPanel, forgetPanelClose } from "./Panel";
 import { syncPickDrag } from "./picker";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
@@ -56,6 +56,7 @@ export function deactivate(): void {
   // A throw here would skip the host's sweep of this extension's
   // registrations, so a failure is logged instead.
   try {
+    forgetPanelClose();
     store().getState().setPicking(false);
     stopPickDrag?.();
     stopPickDrag = null;
