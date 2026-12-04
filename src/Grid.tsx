@@ -45,40 +45,26 @@ const ARROW_STEPS: Partial<Record<string, [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
-/** Ctrl+A or Cmd+A. Core's select-all (every photo shown) is no keybinding
- *  action, so keybindings.list can't name it, and it stands down for an
- *  editable target, which a keyboard-capture cell counts as. */
+/** Ctrl+A or Cmd+A. */
 const isSelectAll = (e: KeyboardEvent): boolean =>
   (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === "a" || e.code === "KeyA");
 
-/** Hands core a Ctrl combo it left to the cell. Core treats a keyboard-capture
- *  target as a text field, which keeps its own copy, paste, cut, undo, redo
- *  and select-all (typesIntoField), though a cell has no text. The key goes
- *  to the window as a copy no element dispatched, which core's shortcuts
- *  read as a key with nothing focused, and only when an action takes the
- *  copy and none took the key itself, so nothing runs twice. Select-all
- *  always goes: the cell has no text for the browser's own to select. */
-function forwardToCore(e: KeyboardEvent): boolean {
-  const copy = new KeyboardEvent(e.type, {
-    key: e.key,
-    code: e.code,
-    location: e.location,
-    repeat: e.repeat,
-    ctrlKey: e.ctrlKey,
-    shiftKey: e.shiftKey,
-    altKey: e.altKey,
-    metaKey: e.metaKey,
-    modifierAltGraph: e.getModifierState("AltGraph"),
-    bubbles: true,
-    cancelable: true,
-  });
-  const ids = api.keybindings
-    .list()
-    .filter((a) => a.kind !== "wheel" && a.combo !== "")
-    .map((a) => a.id);
-  if (!isSelectAll(e) && !ids.some((id) => api.keybindings.matches(copy, id) && !api.keybindings.matches(e, id))) return false;
-  window.dispatchEvent(copy);
-  return true;
+/** Core's select-all (every photo shown) is no keybinding action, and it still
+ *  stands down for any keyboard-capture target as for a text field, though a
+ *  cell has no text. The key goes to the window as a copy no element
+ *  dispatched, which core reads as a key with nothing focused. Core's other
+ *  Ctrl shortcuts take the cell's own key. */
+function selectAllPhotos(e: KeyboardEvent): void {
+  window.dispatchEvent(
+    new KeyboardEvent(e.type, {
+      key: e.key,
+      code: e.code,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 export function PatchGrid({ params, edits = params, selected, picked, onSelect, onEdit }: GridProps) {
@@ -121,7 +107,9 @@ export function PatchGrid({ params, edits = params, selected, picked, onSelect, 
     const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
       if (e.defaultPrevented) return;
       if (e.ctrlKey || e.metaKey) {
-        if (forwardToCore(e.nativeEvent)) e.preventDefault();
+        if (!isSelectAll(e.nativeEvent)) return;
+        selectAllPhotos(e.nativeEvent);
+        e.preventDefault();
         return;
       }
       if (e.altKey) return;

@@ -230,6 +230,22 @@ describe("the chart", () => {
       expect(ran).toEqual([]);
     });
 
+    it("hands the window a copy of select-all only; core takes its other combos from the cell", () => {
+      const copies: string[] = [];
+      const dispatch = window.dispatchEvent.bind(window);
+      window.dispatchEvent = (ev: Event) => {
+        if (ev instanceof KeyboardEvent) copies.push(ev.key);
+        return dispatch(ev);
+      };
+      const cell = screen.getByRole("button", { name: "Patch 4" });
+      fireEvent.keyDown(cell, { key: "z", code: "KeyZ", ctrlKey: true });
+      fireEvent.keyDown(cell, { key: "C", code: "KeyC", ctrlKey: true, shiftKey: true });
+      fireEvent.keyDown(cell, { key: "a", code: "KeyA", ctrlKey: true });
+      window.dispatchEvent = dispatch;
+      expect(ran).toEqual(["develop.undo", "photo.copySettings"]);
+      expect(copies).toEqual(["a"]);
+    });
+
     it("undoes with Ctrl+Z after a right-click delete leaves the cell focused", () => {
       const cell = screen.getByRole("button", { name: "Patch 7" });
       fireEvent.contextMenu(cell);

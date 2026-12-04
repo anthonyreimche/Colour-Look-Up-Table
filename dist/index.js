@@ -3321,20 +3321,14 @@ var jn = (e) => `rgb(${je(e).map((e) => Math.round(255 * Math.min(1, Math.max(0,
 	ArrowDown: [0, 1]
 }, Fn = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === "a" || e.code === "KeyA");
 function In(e) {
-	let t = new KeyboardEvent(e.type, {
+	window.dispatchEvent(new KeyboardEvent(e.type, {
 		key: e.key,
 		code: e.code,
-		location: e.location,
-		repeat: e.repeat,
 		ctrlKey: e.ctrlKey,
-		shiftKey: e.shiftKey,
-		altKey: e.altKey,
 		metaKey: e.metaKey,
-		modifierAltGraph: e.getModifierState("AltGraph"),
 		bubbles: !0,
 		cancelable: !0
-	}), n = H.keybindings.list().filter((e) => e.kind !== "wheel" && e.combo !== "").map((e) => e.id);
-	return !Fn(e) && !n.some((n) => H.keybindings.matches(t, n) && !H.keybindings.matches(e, n)) ? !1 : (window.dispatchEvent(t), !0);
+	}));
 }
 function Ln({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEdit: a }) {
 	let o = e.patches.length, { cols: s, rows: c } = Dn(o), l = (e, t, [n, r]) => {
@@ -3358,7 +3352,8 @@ function Ln({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEd
 		}, h = (e) => {
 			if (e.defaultPrevented) return;
 			if (e.ctrlKey || e.metaKey) {
-				In(e.nativeEvent) && e.preventDefault();
+				if (!Fn(e.nativeEvent)) return;
+				In(e.nativeEvent), e.preventDefault();
 				return;
 			}
 			if (e.altKey) return;

@@ -11,9 +11,9 @@
 // what the header's reset and the picker use. `getParams` reads the bag as it
 // is now, as the host's does, which a drag faster than React's renders
 // relies on. Its undo and redo are recorded, and keybindings.matches reads
-// a few of core's default combos (or a rebind) the way core does, leaving
-// Ctrl+Z, Ctrl+Shift+C and the like to a keyboard-capture target as to a text
-// field; keybindings.list lists those actions. A test can open the panel as a
+// a few of core's default combos (or a rebind) the way core 3.2.9 does,
+// leaving a keyboard-capture target its bare keys and taking its Ctrl combos;
+// keybindings.list lists those actions. A test can open the panel as a
 // mask's (`maskId`), press the
 // pick-drag tool the extension holds, and say what a float capture reads.
 
@@ -118,10 +118,6 @@ export interface Rig {
   /** Rebinds an action, as Preferences ▸ Shortcuts would. */
   bind(actionId: string, combos: string[]): void;
 }
-
-// Core's typesIntoField: a keyboard-capture target keeps these Ctrl combos as
-// a text field keeps its own copy, paste, undo and select-all.
-const TEXT_EDIT_KEYS = new Set(["c", "v", "x", "z", "y", "a"]);
 
 /** The combo a keydown gives, in core's grammar, as on a US layout. */
 const comboOf = (e: KeyboardEvent): string =>
@@ -262,9 +258,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     keybindings: {
       matches: (ev, actionId) => {
         if (!(ev instanceof KeyboardEvent)) return false;
+        // Core's typesIntoField (3.2.9): a keyboard-capture target that takes
+        // no text keeps only its bare keys; its Ctrl combos are the app's.
         const t = ev.target;
-        const ctrl = ev.ctrlKey || ev.metaKey;
-        if (t instanceof HTMLElement && t.dataset.keyboardCapture != null && (!ctrl || TEXT_EDIT_KEYS.has(ev.key.toLowerCase()))) return false;
+        if (t instanceof HTMLElement && t.dataset.keyboardCapture != null && !(ev.ctrlKey || ev.metaKey)) return false;
         return bindings.get(actionId)?.includes(comboOf(ev)) ?? false;
       },
       list: () =>
