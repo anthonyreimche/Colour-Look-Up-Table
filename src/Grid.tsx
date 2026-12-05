@@ -45,28 +45,6 @@ const ARROW_STEPS: Partial<Record<string, [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
-/** Ctrl+A or Cmd+A. */
-const isSelectAll = (e: KeyboardEvent): boolean =>
-  (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key.toLowerCase() === "a" || e.code === "KeyA");
-
-/** Core's select-all (every photo shown) is no keybinding action, and it still
- *  stands down for any keyboard-capture target as for a text field, though a
- *  cell has no text. The key goes to the window as a copy no element
- *  dispatched, which core reads as a key with nothing focused. Core's other
- *  Ctrl shortcuts take the cell's own key. */
-function selectAllPhotos(e: KeyboardEvent): void {
-  window.dispatchEvent(
-    new KeyboardEvent(e.type, {
-      key: e.key,
-      code: e.code,
-      ctrlKey: e.ctrlKey,
-      metaKey: e.metaKey,
-      bubbles: true,
-      cancelable: true,
-    }),
-  );
-}
-
 export function PatchGrid({ params, edits = params, selected, picked, onSelect, onEdit }: GridProps) {
   const count = params.patches.length;
   const { cols, rows } = gridSize(count);
@@ -103,15 +81,11 @@ export function PatchGrid({ params, edits = params, selected, picked, onSelect, 
       remove();
     };
     // Core's window shortcuts see the key first, in the capture phase; one it
-    // acted on anyway (Escape ending a tool) isn't ours.
+    // acted on anyway (Escape ending a tool) isn't ours. Ctrl and Cmd chords are
+    // core's, Ctrl+A included from Safelight 3.2.10.
     const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
       if (e.defaultPrevented) return;
-      if (e.ctrlKey || e.metaKey) {
-        if (!isSelectAll(e.nativeEvent)) return;
-        selectAllPhotos(e.nativeEvent);
-        e.preventDefault();
-        return;
-      }
+      if (e.ctrlKey || e.metaKey) return;
       if (e.altKey) return;
       const step = ARROW_STEPS[e.key];
       if (step) moveFocus(e.currentTarget, k, step);

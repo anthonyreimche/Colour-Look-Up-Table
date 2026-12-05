@@ -210,12 +210,11 @@ describe("the chart", () => {
     });
 
     it("selects every photo with Ctrl+A, not the window's text", () => {
-      // Core's select-all is no keybinding action: its culling handler takes
-      // Ctrl+A unless the target is editable, which a capture cell counts as.
+      // Core's select-all is no keybinding action: from Safelight 3.2.10 its
+      // culling handler takes Ctrl+A from a keyboard-capture target too.
       const selected: string[] = [];
       const selectAll = (e: KeyboardEvent) => {
         if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "a") return;
-        if (e.target instanceof HTMLElement && e.target.dataset.keyboardCapture != null) return;
         selected.push("all");
         e.preventDefault();
       };
@@ -230,7 +229,7 @@ describe("the chart", () => {
       expect(ran).toEqual([]);
     });
 
-    it("hands the window a copy of select-all only; core takes its other combos from the cell", () => {
+    it("hands the window no copy of a key; core takes every combo from the cell", () => {
       const copies: string[] = [];
       const dispatch = window.dispatchEvent.bind(window);
       window.dispatchEvent = (ev: Event) => {
@@ -243,7 +242,7 @@ describe("the chart", () => {
       fireEvent.keyDown(cell, { key: "a", code: "KeyA", ctrlKey: true });
       window.dispatchEvent = dispatch;
       expect(ran).toEqual(["develop.undo", "photo.copySettings"]);
-      expect(copies).toEqual(["a"]);
+      expect(copies).toEqual([]);
     });
 
     it("undoes with Ctrl+Z after a right-click delete leaves the cell focused", () => {
