@@ -27,6 +27,8 @@ import type {
   DevelopParams,
   FieldProps,
   FloatFrame,
+  HandleDotProps,
+  HandleShapeProps,
   LiveFloatCaptureOptions,
   PanelContribution,
   ParamScope,
@@ -59,6 +61,8 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
     | "useCanvasToolHeld"
     | "useDevelopOverlay"
     | "framePoint"
+    | "HandleDot"
+    | "HandleShape"
   >;
   ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack" | "Text" | "Toggle" | "Section" | "tokens">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
@@ -247,6 +251,8 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       useCanvasToolHeld: () => canvas((s) => s.tool !== null),
       useDevelopOverlay: () => overlayState,
       framePoint: (_el, clientX, clientY) => ({ x: clientX, y: clientY }),
+      HandleDot,
+      HandleShape,
     },
     ui: ui as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: developStore as unknown as SafelightAPI["stores"]["useDevelopStore"] },
@@ -254,7 +260,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
       set: (key, value) => void settings.set(key, value),
     },
-    cursors: { resolve: (token) => token },
+    cursors: { resolve: (token) => `var(--cursor-${token})` },
     keybindings: {
       matches: (ev, actionId) => {
         if (!(ev instanceof KeyboardEvent)) return false;
@@ -336,6 +342,23 @@ const tokens: UITokens = {
   danger: "var(--color-danger)",
   rowSelected: "var(--sl-row-selected)",
 };
+
+/** Core's dot and outline as plain marks that keep what they were given; the
+ *  chart draws them as marks only, its surface taking the pointer. */
+const handleData = (kind: string, { hot, selected }: Pick<HandleDotProps, "hot" | "selected">) => ({
+  "data-handle": kind,
+  "data-hot": String(hot === true),
+  "data-selected": String(selected === true),
+  "pointer-events": "none",
+});
+const HandleDot = ({ at, hot, selected }: HandleDotProps) => e("circle", { cx: at.x, cy: at.y, ...handleData("dot", { hot, selected }) });
+const HandleShape = ({ points, closed, filled, hot, selected }: HandleShapeProps) =>
+  e("path", {
+    d: points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ") + (closed ? " Z" : ""),
+    "data-closed": String(closed === true),
+    "data-filled": String(filled === true),
+    ...handleData("shape", { hot, selected }),
+  });
 
 const ui = {
   Button: ({ active, size: _size, variant: _variant, full: _full, ...rest }: ButtonProps) =>

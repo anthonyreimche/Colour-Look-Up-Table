@@ -407,7 +407,7 @@ describe("measuring", () => {
 
 describe("the chart box", () => {
   const corner = (root: HTMLElement, k: number) => {
-    const handle = root.querySelector(`[data-corner="${k}"]`);
+    const handle = root.querySelector(`[data-corner="${k}"] [data-handle="dot"]`);
     if (!handle) throw new Error(`no corner ${k}`);
     return handle;
   };
@@ -419,6 +419,35 @@ describe("the chart box", () => {
     expect(corner(root, 0).getAttribute("cx")).toBe("10");
     expect(corner(root, 2).getAttribute("cy")).toBe(String(VIEW_H - 10));
     expect(root.querySelectorAll("[data-patch]")).toHaveLength(CHARTS[0].patches);
+  });
+
+  it("draws the corners with core's dots, the one near the pointer lit under the move cursor", () => {
+    open();
+    fireEvent.click(calibrate());
+    const root = drawOverlay();
+    const surface = root.querySelector<HTMLElement>("[data-chart-surface]")!;
+    expect(surface.style.cursor).toBe("var(--cursor-default)");
+    fireEvent.pointerMove(surface, { pointerId: 1, clientX: 14, clientY: 12 });
+    expect(corner(root, 0).getAttribute("data-hot")).toBe("true");
+    expect(corner(root, 1).getAttribute("data-hot")).toBe("false");
+    expect(surface.style.cursor).toBe("var(--cursor-crop-move)");
+  });
+
+  it("outlines the patches and the chart's axes with core's shapes, in no colour but the patches' own", () => {
+    open();
+    fireEvent.click(calibrate());
+    const root = drawOverlay();
+    const patches = [...root.querySelectorAll("[data-patch]")];
+    for (const patch of patches) {
+      const [outline] = patch.querySelectorAll('[data-handle="shape"]');
+      expect(outline.getAttribute("data-closed")).toBe("true");
+      expect(outline.getAttribute("d")).toMatch(/^M[^L]+(L[^L]+){3}Z$/);
+    }
+    const axes = root.querySelectorAll('svg > [data-handle="shape"]');
+    expect([...axes].map((a) => a.getAttribute("data-closed"))).toEqual(["false", "false"]);
+    const svg = root.querySelector("svg")!.cloneNode(true) as SVGElement;
+    for (const dot of svg.querySelectorAll("[data-patch] > circle")) dot.remove();
+    expect(svg.outerHTML).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
   });
 
   it("moves a corner by dragging and keeps the box in source UV", () => {

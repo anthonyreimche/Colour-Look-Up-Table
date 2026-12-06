@@ -1,7 +1,7 @@
 {
   "name": "safelight-colour-look-up-table",
   "private": true,
-  "version": "2.0.3",
+  "version": "2.1.0",
   "description": "Colour Look Up Table extension for Safelight: a scene-referred thin-plate spline through up to 49 Lab patches, with colour chart calibration.",
   "type": "module",
   "scripts": {

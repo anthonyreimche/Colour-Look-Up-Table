@@ -3,13 +3,13 @@
 // panel's switch holds the canvas with it, zoom and pan still reaching the
 // photo; Escape or another tool taking the canvas turns calibration off.
 //
-// Four corner handles, a ring with a dot, take the chart's corners; a press
-// within 15 px of one drags it (and any other as close), and the release keeps
-// the box in the settings, in source UV. Double-click puts the box back at
-// the view, 10 px in. The chart square is mapped onto the box by a
-// homography: its two axes, and each patch as a square outlined in black and
-// white with its reference colour as a dot in the middle, crossed once where
-// the last measurement read it more than 2.3 ΔE away and twice past 4.6.
+// Four corner handles, core's dots, take the chart's corners; a press within
+// 15 px of one drags it (and any other as close), and the release keeps the
+// box in the settings, in source UV. Double-click puts the box back at the
+// view, 10 px in. The chart square is mapped onto the box by a homography and
+// drawn in core's outlines: its two axes, and each patch as a square with its
+// reference colour as a dot in the middle, crossed once where the last
+// measurement read it more than 2.3 ΔE away and twice past 4.6.
 
 import { calibration, setBox, setLayout, setOpen } from "./calibration";
 import { chartAt } from "./charts";
@@ -56,38 +56,6 @@ function moved(drag: Drag, to: Point): Quad {
   return [a, b, c, d];
 }
 
-/** Black under white, as upstream strokes the patches and axes. */
-function Stroked({ points, closed }: { points: readonly Point[]; closed?: boolean }) {
-  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ") + (closed ? " Z" : "");
-  return (
-    <>
-      <path d={d} fill="none" stroke="rgb(0, 0, 0)" strokeWidth={5} strokeLinecap="square" />
-      <path d={d} fill="none" stroke="rgb(255, 255, 255)" strokeWidth={2} strokeLinecap="square" />
-    </>
-  );
-}
-
-function Handle({ at, index, hot }: { at: Point; index: number; hot: boolean }) {
-  const x = round(at.x);
-  const y = round(at.y);
-  return (
-    <g>
-      {hot
-        ? [
-            [-18, 0, -9, 0],
-            [9, 0, 18, 0],
-            [0, -18, 0, -9],
-            [0, 9, 0, 18],
-          ].map(([x1, y1, x2, y2], i) => (
-            <line key={i} x1={x + x1} y1={y + y1} x2={x + x2} y2={y + y2} stroke="rgb(255, 255, 255)" strokeWidth={2} />
-          ))
-        : null}
-      <circle data-corner={index} cx={x} cy={y} r={8} fill="none" stroke="rgb(255, 255, 255)" strokeWidth={2} />
-      <circle cx={x} cy={y} r={1.5} fill="rgb(0, 0, 0)" />
-    </g>
-  );
-}
-
 export function ChartOverlay(_props: { rect: OverlayRect }) {
   const overlay = api.develop.useDevelopOverlay();
   const state = calibration()((s) => s);
@@ -132,6 +100,7 @@ export function ChartOverlay(_props: { rect: OverlayRect }) {
   const deltas = state.accuracy?.deltas;
   const axis = (from: Point, to: Point) => (h ? [applyHomography(from, h.forward), applyHomography(to, h.forward)] : []);
   const at = (e: React.PointerEvent<Element>): Point => api.develop.framePoint(e.currentTarget, e.clientX, e.clientY);
+  const { HandleDot, HandleShape } = api.develop;
 
   return (
     <div
@@ -141,7 +110,7 @@ export function ChartOverlay(_props: { rect: OverlayRect }) {
         inset: 0,
         pointerEvents: "auto",
         touchAction: "none",
-        cursor: hot.some(Boolean) || dragged ? "none" : api.cursors.resolve("default"),
+        cursor: api.cursors.resolve(hot.some(Boolean) || dragged ? "crop-move" : "default"),
       }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -181,22 +150,24 @@ export function ChartOverlay(_props: { rect: OverlayRect }) {
       }}
     >
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
-        <Stroked points={axis({ x: 0.5, y: 1 }, { x: 0.5, y: 0 })} />
-        <Stroked points={axis({ x: 0, y: 0.5 }, { x: 1, y: 0.5 })} />
+        <HandleShape points={axis({ x: 0.5, y: 1 }, { x: 0.5, y: 0 })} />
+        <HandleShape points={axis({ x: 0, y: 0.5 }, { x: 1, y: 0.5 })} />
         {outlines.map((o, k) => {
           const [c0, c1, c2, c3] = o.corners;
           const dE = deltas?.[k] ?? 0;
           return (
             <g key={k} data-patch={k}>
-              <Stroked points={[c0, c1, c2, c3]} closed />
-              {dE > DELTA_E_ONE_CROSS ? <Stroked points={[c0, c2]} /> : null}
-              {dE > DELTA_E_TWO_CROSSES ? <Stroked points={[c1, c3]} /> : null}
+              <HandleShape points={[c0, c1, c2, c3]} closed />
+              {dE > DELTA_E_ONE_CROSS ? <HandleShape points={[c0, c2]} /> : null}
+              {dE > DELTA_E_TWO_CROSSES ? <HandleShape points={[c1, c3]} /> : null}
               <circle cx={round(o.centre.x)} cy={round(o.centre.y)} r={round(o.dotRadius)} fill={css(chart.values[k].lab)} />
             </g>
           );
         })}
         {box.map((p, k) => (
-          <Handle key={k} at={p} index={k} hot={hot[k] || (dragged !== null && drag.current?.active[k] === true)} />
+          <g key={k} data-corner={k}>
+            <HandleDot at={p} hot={hot[k] || (dragged !== null && drag.current?.active[k] === true)} />
+          </g>
         ))}
       </svg>
     </div>
