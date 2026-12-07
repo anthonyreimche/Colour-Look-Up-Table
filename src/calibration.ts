@@ -25,7 +25,7 @@ import { extractPatches, type PatchMeasure, type Quad } from "./measure";
 import { api } from "./rt";
 import type { AppStore, OverlayPoint, OverlayRect, ParamScope } from "./safelight";
 import { LINEAR_REC709, captureStageInput } from "./sample";
-import { readSceneParams, sceneBagPatch } from "./scene-params";
+import { patchCountText, readSceneParams, sceneBagPatch } from "./scene-params";
 
 export const SETTING = Object.freeze({
   chart: "chart",
@@ -243,7 +243,7 @@ export function accept(scope: ParamScope): void {
   const next = previewParams(readSceneParams(scope.getParams()), measurement(state, pending));
   cancelPreview();
   scope.setParams(sceneBagPatch(next));
-  scope.commit("Colour Look Up Table calibration");
+  scope.commit("Colour Look Up Table calibration", { detail: patchCountText(next.patches.length) });
   api.settings.set(SETTING.lastCalibration, next);
 }
 
@@ -253,5 +253,5 @@ export function reuse(scope: ParamScope): void {
   if (!last) return;
   cancelPreview();
   scope.setParams(sceneBagPatch(last));
-  scope.commit("Colour Look Up Table reuse calibration");
+  scope.commit("Colour Look Up Table reuse calibration", { detail: patchCountText(last.patches.length) });
 }

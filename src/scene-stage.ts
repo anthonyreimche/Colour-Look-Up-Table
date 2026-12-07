@@ -21,10 +21,12 @@
 // taken, so the stage is a bit-exact no-op. Every constant is formatted from
 // the model's numbers, so the shader and the CPU reference cannot drift.
 
-import type { GlslType, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { DataKeyDeclaration, GlslType, ProcessingStageContribution, UniformDeclaration } from "./safelight";
 import { DEFAULT_PARAMS, FASTLOG2, LAB_FLOAT, LN2, MAX_PATCHES, R2_FLOOR, RGB_FROM_XYZ, XYZ_FROM_RGB } from "./model";
 import {
   AFFINE_ROWS,
+  ANCHOR_LABELS,
+  COLOUR_SPACE_LABELS,
   SCENE_DATA_KEYS,
   SCENE_STAGE_ID,
   SCENE_UNIFORM_KEYS,
@@ -185,6 +187,19 @@ function uniforms(): UniformDeclaration[] {
   });
 }
 
+/** The settings the panel shows, declared as the controls show them; the
+ *  patches' own lists are plain data. */
+function dataKeys(): (string | DataKeyDeclaration)[] {
+  const defaults = sceneBagPatch(DEFAULT_PARAMS);
+  return SCENE_DATA_KEYS.map((key): string | DataKeyDeclaration => {
+    const value = defaults[sceneKey(key)];
+    if (key === "colourSpace") return { key, glslType: "int", default: value as number, range: { min: 0, max: 1, step: 1 }, label: "colour space", display: { options: [...COLOUR_SPACE_LABELS] } };
+    if (key === "anchor") return { key, glslType: "int", default: value as number, range: { min: 0, max: 2, step: 1 }, label: "exposure reference", display: { options: [...ANCHOR_LABELS] } };
+    if (key === "smoothness") return { key, glslType: "float", default: value as number, range: { min: 0, max: 1, step: 0.005 }, label: "smoothness", display: { scale: 100, decimals: 1 } };
+    return key;
+  });
+}
+
 export function sceneStage(): ProcessingStageContribution {
   return {
     id: SCENE_STAGE_ID,
@@ -195,7 +210,7 @@ export function sceneStage(): ProcessingStageContribution {
     glsl: INLINE,
     helpers: HELPERS,
     uniforms: uniforms(),
-    dataKeys: [...SCENE_DATA_KEYS],
+    dataKeys: dataKeys(),
     presetScope: "global",
     // A mask's copy runs at the defaults until one of its targets moves, so
     // the gate keeps an untouched mask bit-exact too.

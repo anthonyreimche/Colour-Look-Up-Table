@@ -270,6 +270,7 @@ describe("measuring", () => {
     }
     expect(p.colourSpace).toBe("xyz");
     expect(rig.commits).toEqual(["Colour Look Up Table calibration"]);
+    expect(rig.details).toEqual(["24 patches"]);
     expect(lastView()).toBeNull();
     expect(rig.settings.get("lastCalibration")).toEqual(p);
   });
@@ -349,6 +350,7 @@ describe("measuring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reuse last calibration" }));
     expect(params()).toEqual(last);
     expect(rig.commits).toEqual(["Colour Look Up Table reuse calibration"]);
+    expect(rig.details).toEqual(["1 patch"]);
   });
 
   it("previews with the measured XYZ, as upstream solves a pending calibration", async () => {

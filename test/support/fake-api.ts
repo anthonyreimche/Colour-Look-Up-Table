@@ -89,6 +89,8 @@ export interface Rig {
   params(): Readonly<Record<string, unknown>>;
   /** The labels of the undo steps the extension made, in order. */
   commits: string[];
+  /** The detail each undo step gave, in step with `commits`. */
+  details: (string | undefined)[];
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
   /** The stage ids unregistered, in order. */
@@ -133,6 +135,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
+  const details: (string | undefined)[] = [];
   const defaults = new Map<string, unknown>();
   const photo = create<{ params: Record<string, unknown>; photoId: string }>()(() => ({ params: { ...initial }, photoId: "photo-1" }));
   const sliderProps = new Map<number, SliderProps>();
@@ -182,7 +185,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       getParam: (key) => (key in params ? params[key] : defaults.get(key)),
       getParams: () => photo.getState().params,
       setParams: setBag,
-      commit: (label) => void commits.push(label),
+      commit: (label, options) => {
+        commits.push(label);
+        details.push(options?.detail);
+      },
     };
   }
 
@@ -281,6 +287,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     stages,
     params: () => photo.getState().params,
     commits,
+    details,
     unregistered,
     replace: (params) => photo.setState({ params: { ...params } }),
     setMask: (id) => void (maskId = id),

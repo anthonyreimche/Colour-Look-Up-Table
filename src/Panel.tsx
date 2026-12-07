@@ -35,7 +35,7 @@ import type { Anchor, ColourSpace, Params } from "./model";
 import { RANGES, setBlueYellow, setGreenMagenta, setLightness, setSaturation, sliderValues } from "./patches";
 import { PRESETS } from "./presets";
 import { React, api } from "./rt";
-import { readSceneParams, sceneBagPatch } from "./scene-params";
+import { ANCHORS, ANCHOR_LABELS, COLOUR_SPACES, COLOUR_SPACE_LABELS, patchCountText, readSceneParams, sceneBagPatch } from "./scene-params";
 import { store } from "./store";
 
 /** Upstream's slider stops: green to white to magenta, blue to white to
@@ -48,16 +48,9 @@ const TARGET_OPTIONS = [
   { value: "absolute", label: "Absolute" },
 ];
 
-const COLOUR_SPACE_OPTIONS: { value: ColourSpace; label: string }[] = [
-  { value: "lab", label: "CIE Lab" },
-  { value: "xyz", label: "CIE XYZ" },
-];
+const COLOUR_SPACE_OPTIONS = COLOUR_SPACES.map((value, i): { value: ColourSpace; label: string } => ({ value, label: COLOUR_SPACE_LABELS[i] }));
 
-const ANCHOR_OPTIONS: { value: Anchor; label: string }[] = [
-  { value: "white", label: "White patch" },
-  { value: "grey", label: "Middle grey" },
-  { value: "none", label: "None" },
-];
+const ANCHOR_OPTIONS = ANCHORS.map((value, i): { value: Anchor; label: string } => ({ value, label: ANCHOR_LABELS[i] }));
 
 const RATING_LABEL = { "very good": "very good", good: "good", passable: "passable", bad: "bad" } as const;
 
@@ -237,7 +230,8 @@ export function ColourLutPanel() {
     cancelPreview();
     scope.setParams(sceneBagPatch(next));
   };
-  const commit = (what: string) => scope.commit(`Colour Look Up Table ${what}`);
+  const commit = (what: string, detail?: string) => scope.commit(`Colour Look Up Table ${what}`, detail ? { detail } : undefined);
+  const patchCount = () => patchCountText(live().patches.length);
   const saturationBase = useRef<Params | null>(null);
   const calibrating = !inMask && cal.open;
 
@@ -281,13 +275,13 @@ export function ColourLutPanel() {
       defaultValue={reset}
       trackBackground={track}
       onChange={(v) => apply(edit(live(), k, stored(v, reset), absolute))}
-      onCommit={() => commit(label.toLowerCase())}
+      onCommit={() => commit(label.toLowerCase(), `Patch ${k + 1}`)}
     />
   );
 
-  const setting = (patch: Partial<Params>, what: string) => {
+  const setting = (patch: Partial<Params>, what: string, detail: string) => {
     apply({ ...live(), ...patch });
-    commit(what);
+    commit(what, detail);
   };
 
   return (
@@ -303,7 +297,7 @@ export function ColourLutPanel() {
           if (!preset) return;
           cancelPreview();
           scope.setParams(sceneBagPatch(preset.params));
-          commit(`preset: ${preset.label}`);
+          commit("preset", `${preset.label} · ${patchCount()}`);
         }}
       />
       <PatchGrid
@@ -314,7 +308,7 @@ export function ColourLutPanel() {
         onSelect={(patch) => store().getState().setPatch(patch)}
         onEdit={(next, what) => {
           apply(next);
-          commit(what);
+          commit(what, patchCount());
         }}
       />
       {values && source ? (
@@ -383,7 +377,7 @@ export function ColourLutPanel() {
           title={TIPS.colourSpace}
           value={committed.colourSpace}
           options={COLOUR_SPACE_OPTIONS}
-          onChange={(v) => setting({ colourSpace: v as ColourSpace }, "colour space")}
+          onChange={(v) => setting({ colourSpace: v as ColourSpace }, "colour space", COLOUR_SPACE_OPTIONS.find((o) => o.value === v)?.label ?? v)}
         />
       </Field>
       {committed.colourSpace === "xyz" ? (
@@ -393,7 +387,7 @@ export function ColourLutPanel() {
             title={TIPS.anchor}
             value={committed.anchor}
             options={ANCHOR_OPTIONS}
-            onChange={(v) => setting({ anchor: v as Anchor }, "exposure reference")}
+            onChange={(v) => setting({ anchor: v as Anchor }, "exposure reference", ANCHOR_OPTIONS.find((o) => o.value === v)?.label ?? v)}
           />
         </Field>
       ) : null}
@@ -406,7 +400,7 @@ export function ColourLutPanel() {
         step={SMOOTHNESS_STEP}
         defaultValue={0}
         onChange={(v) => apply({ ...live(), smoothness: smoothnessPercent(v) / 100 })}
-        onCommit={() => commit("smoothness")}
+        onCommit={() => commit("smoothness", `${smoothnessPercent(100 * live().smoothness)}`)}
       />
       {inMask ? null : (
         <Section

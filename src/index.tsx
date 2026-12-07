@@ -26,7 +26,7 @@ function reset(): void {
   cancelPreview();
   const dev = api.stores.useDevelopStore.getState();
   dev.setDynParams(sceneResetPatch());
-  void dev.commitEdit("Colour Look Up Table reset");
+  void dev.commitEdit("Colour Look Up Table reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {

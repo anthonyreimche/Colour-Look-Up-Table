@@ -68,13 +68,21 @@ describe("sceneStage", () => {
     });
   });
 
+  it("declares the settings as data keys that show as the panel's controls do", () => {
+    const declared = Object.fromEntries((stage.dataKeys ?? []).flatMap((k) => (typeof k === "string" ? [] : [[k.key, k]])));
+    expect(declared.colourSpace).toMatchObject({ glslType: "int", default: 1, display: { options: ["CIE Lab", "CIE XYZ"] } });
+    expect(declared.anchor).toMatchObject({ glslType: "int", default: 0, display: { options: ["White patch", "Middle grey", "None"] } });
+    expect(declared.smoothness).toMatchObject({ glslType: "float", default: 0, range: { min: 0, max: 1 }, display: { scale: 100, decimals: 1 } });
+    expect(Object.keys(declared)).toEqual(["colourSpace", "anchor", "smoothness"]);
+  });
+
   // The shared budget (224 vec4 rows at WebGL 2's minimum) pays 81 rows a
   // copy: the 49 patches' 75 rows, split 36 and 39, and six more. The
   // patches and settings the panel reads cost nothing.
   it("declares 81 uniform rows, the panel's params as data keys", () => {
     expect([SPLINE_ROWS, SPLINE_HIGH_ROWS]).toEqual([36, 39]);
     expect(stage.uniforms.reduce((sum, u) => sum + (u.length ?? 1), 0)).toBe(81);
-    expect(stage.dataKeys).toEqual([...SCENE_DATA_KEYS]);
+    expect((stage.dataKeys ?? []).map((k) => (typeof k === "string" ? k : k.key))).toEqual([...SCENE_DATA_KEYS]);
     for (const key of SCENE_DATA_KEYS) expect(glsl).not.toMatch(new RegExp(`\\b${key}\\b`));
   });
 

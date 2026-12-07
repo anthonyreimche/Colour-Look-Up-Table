@@ -73,6 +73,10 @@ const AFFINE_TERMS = 4;
 /** The bag's codes, upstream's enum values: the index is the code. */
 export const COLOUR_SPACES: readonly ColourSpace[] = ["lab", "xyz"];
 export const ANCHORS: readonly Anchor[] = ["white", "grey", "none"];
+/** What the panel's Selects and History call each code, in the codes' order. */
+export const COLOUR_SPACE_LABELS: readonly string[] = ["CIE Lab", "CIE XYZ"];
+export const patchCountText = (n: number): string => `${n} patch${n === 1 ? "" : "es"}`;
+export const ANCHOR_LABELS: readonly string[] = ["White patch", "Middle grey", "None"];
 
 /** One channel of commit_params' identity: nothing radial, the channel
  *  itself in the affine part. */

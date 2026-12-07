@@ -170,7 +170,7 @@ describe("the chart", () => {
     // the like to a keyboard-capture target, as it would to a text field.
     let ran: string[];
     const core = (e: KeyboardEvent) => {
-      const action = rig.api.keybindings.list().find((a) => rig.api.keybindings.matches(e, a.id));
+      const action = rig.api.keybindings.list().find((a) => rig.api.keybindings.matches(e as unknown as Parameters<typeof rig.api.keybindings.matches>[0], a.id));
       if (!action) return;
       ran.push(action.id);
       const dev = rig.api.stores.useDevelopStore.getState();
@@ -287,6 +287,7 @@ describe("the sliders", () => {
     const t = params().patches[6].target;
     expect(t[0]).toBeCloseTo(DEFAULT_PARAMS.patches[6].source[0] + 5, 10);
     expect(rig.commits).toEqual(["Colour Look Up Table lightness"]);
+    expect(rig.details).toEqual(["Patch 7"]);
     expect(rig.params()[sceneKey("active")]).toBe(1);
     expect(params().colourSpace).toBe("xyz");
   });
@@ -429,6 +430,7 @@ describe("colour space, exposure reference and smoothness", () => {
     expect(params().colourSpace).toBe("lab");
     expect(screen.queryByRole("combobox", { name: "Exposure reference" })).toBeNull();
     expect(rig.commits).toEqual(["Colour Look Up Table colour space"]);
+    expect(rig.details).toEqual(["CIE Lab"]);
   });
 
   it("choose the exposure reference", () => {
@@ -436,6 +438,7 @@ describe("colour space, exposure reference and smoothness", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Exposure reference" }), { target: { value: "grey" } });
     expect(params().anchor).toBe("grey");
     expect(rig.commits).toEqual(["Colour Look Up Table exposure reference"]);
+    expect(rig.details).toEqual(["Middle grey"]);
   });
 
   it("set the smoothness in percent, one undo step a drag", () => {
@@ -446,6 +449,7 @@ describe("colour space, exposure reference and smoothness", () => {
     act(() => slider(root, "Smoothness").onCommit?.());
     expect(params().smoothness).toBeCloseTo(0.3, 12);
     expect(rig.commits).toEqual(["Colour Look Up Table smoothness"]);
+    expect(rig.details).toEqual(["30"]);
   });
 
   it("show the smoothness snapped to its 0.5 step", () => {
@@ -497,7 +501,8 @@ describe("presets", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Colour Look Up Table preset" }), { target: { value: "velvia" } });
     expect(params()).toEqual(PRESETS.find((p) => p.id === "velvia")!.params);
     expect(params().colourSpace).toBe("lab");
-    expect(rig.commits).toEqual(["Colour Look Up Table preset: Fuji Velvia emulation"]);
+    expect(rig.commits).toEqual(["Colour Look Up Table preset"]);
+    expect(rig.details).toEqual(["Fuji Velvia emulation · 49 patches"]);
   });
 });
 
@@ -625,7 +630,7 @@ describe("a photo edited with 1.0", () => {
     rig = fakeApi(oldBag);
     activate(rig.api);
     const root = render(<ColourLutPanel />).container;
-    const declared = rig.stages.flatMap((st) => [...st.uniforms.map((u) => u.key), ...(st.dataKeys ?? [])].map((key) => `${st.id}.${key}`));
+    const declared = rig.stages.flatMap((st) => [...st.uniforms.map((u) => u.key), ...(st.dataKeys ?? []).map((k) => (typeof k === "string" ? k : k.key))].map((key) => `${st.id}.${key}`));
     for (const key of Object.keys(oldBag)) expect(declared).not.toContain(key);
     const active = rig.stages[0].uniforms.find((u) => u.key === "active");
     expect([active?.default, rig.stages[0].dormantWhen]).toEqual([0, { active: 0 }]);

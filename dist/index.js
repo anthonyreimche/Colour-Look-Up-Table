@@ -2710,15 +2710,19 @@ var nt = "colour-look-up-table", rt = `${nt}.scene`, it = [
 	"white",
 	"grey",
 	"none"
+], dt = ["CIE Lab", "CIE XYZ"], ft = (e) => `${e} patch${e === 1 ? "" : "es"}`, pt = [
+	"White patch",
+	"Middle grey",
+	"None"
 ];
-function dt(e, t) {
+function mt(e, t) {
 	let n = new Float32Array(e + ct);
 	return n[e + 1 + t] = 1, n;
 }
-function ft(e) {
+function ht(e) {
 	let t = e.coeff.map((e) => e.every(Number.isFinite));
 	if (t.every(Boolean)) return e;
-	let [n, r, i] = e.coeff.map((n, r) => t[r] ? n : dt(e.count, r));
+	let [n, r, i] = e.coeff.map((n, r) => t[r] ? n : mt(e.count, r));
 	return {
 		...e,
 		coeff: [
@@ -2728,12 +2732,12 @@ function ft(e) {
 		]
 	};
 }
-var pt = (e, t) => [...e, ...Array(4 * t - e.length).fill(0)], mt = (e, t) => Array.isArray(e) && e.length === t && e.every((e) => typeof e == "number" && Number.isFinite(e)), ht = (e, t) => e.flatMap((e) => [...e[t]]);
+var gt = (e, t) => [...e, ...Array(4 * t - e.length).fill(0)], _t = (e, t) => Array.isArray(e) && e.length === t && e.every((e) => typeof e == "number" && Number.isFinite(e)), vt = (e, t) => e.flatMap((e) => [...e[t]]);
 function G(e, t) {
 	let n = e.patches.slice(0, 49), r = {
 		...e,
 		patches: n
-	}, i = ft(he(r, t)), [a, o, s] = i.coeff, c = i.count, l = i.sources.flatMap((e, t) => [
+	}, i = ht(he(r, t)), [a, o, s] = i.coeff, c = i.count, l = i.sources.flatMap((e, t) => [
 		...e,
 		a[t],
 		o[t],
@@ -2742,8 +2746,8 @@ function G(e, t) {
 	return {
 		[W("active")]: +!D(r),
 		[W("count")]: c,
-		[W("spline")]: pt(l.slice(0, 144), 36),
-		[W("splineHigh")]: pt(l.slice(144), st),
+		[W("spline")]: gt(l.slice(0, 144), 36),
+		[W("splineHigh")]: gt(l.slice(144), st),
 		[W("affine")]: [
 			a,
 			o,
@@ -2760,17 +2764,17 @@ function G(e, t) {
 			0,
 			0
 		],
-		[W("source")]: ht(n, "source"),
-		[W("target")]: ht(n, "target"),
+		[W("source")]: vt(n, "source"),
+		[W("target")]: vt(n, "target"),
 		[W("colourSpace")]: lt.indexOf(e.colourSpace),
 		[W("anchor")]: ut.indexOf(e.anchor),
 		[W("smoothness")]: e.smoothness
 	};
 }
-var gt = (e, t) => typeof e == "number" && Number.isInteger(e) && e >= 0 && e < t.length ? t[e] : void 0;
-function _t(e) {
-	let t = e[W("count")], n = e[W("source")], r = e[W("target")], i = gt(e[W("colourSpace")], lt), a = gt(e[W("anchor")], ut), o = e[W("smoothness")];
-	return typeof t != "number" || !Number.isInteger(t) || t < 0 || t > 49 || !mt(n, 3 * t) || !mt(r, 3 * t) || i === void 0 || a === void 0 || typeof o != "number" || !(o >= 0 && o <= 1) ? E : {
+var yt = (e, t) => typeof e == "number" && Number.isInteger(e) && e >= 0 && e < t.length ? t[e] : void 0;
+function bt(e) {
+	let t = e[W("count")], n = e[W("source")], r = e[W("target")], i = yt(e[W("colourSpace")], lt), a = yt(e[W("anchor")], ut), o = e[W("smoothness")];
+	return typeof t != "number" || !Number.isInteger(t) || t < 0 || t > 49 || !_t(n, 3 * t) || !_t(r, 3 * t) || i === void 0 || a === void 0 || typeof o != "number" || !(o >= 0 && o <= 1) ? E : {
 		patches: Array.from({ length: t }, (e, t) => {
 			let i = 3 * t;
 			return {
@@ -2791,14 +2795,14 @@ function _t(e) {
 		smoothness: o
 	};
 }
-var vt = () => G(E), yt = {
+var xt = () => G(E), St = {
 	encoding: "linear",
 	primaries: "rec709"
-}, bt = {
+}, Ct = {
 	encoding: "perceptual",
 	primaries: "rec709"
 };
-function xt() {
+function wt() {
 	return U.develop.capturePoints?.includes("stage-input") ? {
 		point: "stage-input",
 		stage: rt
@@ -2807,14 +2811,14 @@ function xt() {
 		paramBag: { [W("active")]: 0 }
 	};
 }
-function St(e) {
+function Tt(e) {
 	let t = U.stores.useDevelopStore.getState();
 	return U.develop.captureFloatFrame(t.params, {
-		...xt(),
+		...wt(),
 		...e
 	});
 }
-function Ct(e, t) {
+function Et(e, t) {
 	let { data: n, width: r, height: i } = e, a = Math.floor(t.x), o = Math.floor(t.y);
 	if (a < 0 || o < 0 || a >= r || o >= i) return null;
 	let s = [
@@ -2833,7 +2837,7 @@ function Ct(e, t) {
 		s[2] / c
 	];
 }
-function wt(e) {
+function Dt(e) {
 	let t = Math.fround, n = Ie, r = (r) => t(t(t(n[3 * r] * t(e[0])) + t(n[3 * r + 1] * t(e[1]))) + t(n[3 * r + 2] * t(e[2])));
 	return Pe([
 		r(0),
@@ -2850,42 +2854,42 @@ var K = Object.freeze({
 	coloursOnly: "coloursOnly",
 	box: "box",
 	lastCalibration: "lastCalibration"
-}), Tt = .5, Et = null, Dt = null, Ot = null, kt = (e) => typeof e == "object" && !!e && Number.isFinite(e.x) && Number.isFinite(e.y), At = (e) => Array.isArray(e) && e.length === 4 && e.every(kt), jt = (e) => At(e) ? e : null, Mt = (e, t) => Array.isArray(t) && t.length === 3 && e.every((e, n) => e === t[n]);
-function Nt(e) {
+}), Ot = .5, kt = null, At = null, jt = null, Mt = (e) => typeof e == "object" && !!e && Number.isFinite(e.x) && Number.isFinite(e.y), Nt = (e) => Array.isArray(e) && e.length === 4 && e.every(Mt), Pt = (e) => Nt(e) ? e : null, Ft = (e, t) => Array.isArray(t) && t.length === 3 && e.every((e, n) => e === t[n]);
+function It(e) {
 	if (typeof e != "object" || !e) return null;
 	let t = e;
 	if (!Array.isArray(t.patches)) return null;
-	let n = _t(G(t));
-	return n.colourSpace === t.colourSpace && n.anchor === t.anchor && n.smoothness === t.smoothness && n.patches.length === t.patches.length && n.patches.every((e, n) => Mt(e.source, t.patches?.[n]?.source) && Mt(e.target, t.patches?.[n]?.target)) ? n : null;
+	let n = bt(G(t));
+	return n.colourSpace === t.colourSpace && n.anchor === t.anchor && n.smoothness === t.smoothness && n.patches.length === t.patches.length && n.patches.every((e, n) => Ft(e.source, t.patches?.[n]?.source) && Ft(e.target, t.patches?.[n]?.target)) ? n : null;
 }
-var Pt = (e) => typeof e == "number" && Number.isInteger(e) && e >= 0 && e < n.length ? e : 0, Ft = (e) => typeof e == "number" && e > 0 && e <= 1 ? e : Tt;
-function It() {
+var Lt = (e) => typeof e == "number" && Number.isInteger(e) && e >= 0 && e < n.length ? e : 0, Rt = (e) => typeof e == "number" && e > 0 && e <= 1 ? e : Ot;
+function zt() {
 	let e = U.settings;
-	Et = U.stores.create(() => ({
+	kt = U.stores.create(() => ({
 		open: !1,
-		chart: Pt(e.get(K.chart, 0)),
-		safety: Ft(e.get(K.safety, Tt)),
+		chart: Lt(e.get(K.chart, 0)),
+		safety: Rt(e.get(K.safety, Ot)),
 		asTarget: e.get(K.measureAsTarget, !1) === !0,
 		coloursOnly: e.get(K.coloursOnly, !1) === !0,
-		box: jt(e.get(K.box, null)),
+		box: Pt(e.get(K.box, null)),
 		pending: null,
 		accuracy: null
-	})), Ot = U.stores.useDevelopStore.subscribe((e, t) => {
+	})), jt = U.stores.useDevelopStore.subscribe((e, t) => {
 		e.photoId !== t.photoId && Y();
 	});
 }
-function Lt() {
-	Ot?.(), Ot = null, Et?.getState().pending && U.develop.setViewValues(null), Et = null, Dt = null;
+function Bt() {
+	jt?.(), jt = null, kt?.getState().pending && U.develop.setViewValues(null), kt = null, At = null;
 }
 function q() {
-	if (!Et) throw Error("[colour-look-up-table] calibration() called before activate()");
-	return Et;
+	if (!kt) throw Error("[colour-look-up-table] calibration() called before activate()");
+	return kt;
 }
 var J = (e) => q().setState(e);
-function Rt(e) {
-	Dt = e;
+function Vt(e) {
+	At = e;
 }
-function zt(e, t) {
+function Ht(e, t) {
 	return {
 		measuredLab: t.measured.map((e) => e.lab),
 		referenceLab: r(t.chart).values.map((e) => e.lab),
@@ -2893,47 +2897,47 @@ function zt(e, t) {
 		coloursOnly: e.coloursOnly
 	};
 }
-function Bt(e, t) {
-	return t.pending ? ge(e, zt(t, t.pending)) : null;
+function Ut(e, t) {
+	return t.pending ? ge(e, Ht(t, t.pending)) : null;
 }
-var Vt = () => _t(U.stores.useDevelopStore.getState().paramBag);
-function Ht() {
+var Wt = () => bt(U.stores.useDevelopStore.getState().paramBag);
+function Gt() {
 	let e = q().getState(), t = e.pending;
 	if (!t) return;
 	let n = t.measured.map((e) => e.xyz), r = e.asTarget && e.coloursOnly ? void 0 : {
 		xyz: n,
 		asTarget: e.asTarget
 	};
-	U.develop.setViewValues(G(ge(Vt(), zt(e, t)), r));
+	U.develop.setViewValues(G(ge(Wt(), Ht(e, t)), r));
 }
 function Y() {
-	Et?.getState().pending && (J({ pending: null }), U.develop.setViewValues(null));
+	kt?.getState().pending && (J({ pending: null }), U.develop.setViewValues(null));
 }
-function Ut(e) {
+function Kt(e) {
 	e || Y(), J({ open: e });
 }
-function Wt(e) {
+function qt(e) {
 	U.settings.set(K.chart, e), Y(), J({
 		chart: e,
 		accuracy: null
 	});
 }
-function Gt(e) {
+function Jt(e) {
 	U.settings.set(K.safety, e), J({ safety: e });
 }
-function Kt(e) {
-	U.settings.set(K.measureAsTarget, e), J({ asTarget: e }), Ht();
+function Yt(e) {
+	U.settings.set(K.measureAsTarget, e), J({ asTarget: e }), Gt();
 }
-function qt(e) {
-	U.settings.set(K.coloursOnly, e), J({ coloursOnly: e }), Ht();
+function Xt(e) {
+	U.settings.set(K.coloursOnly, e), J({ coloursOnly: e }), Gt();
 }
-function Jt(e) {
+function Zt(e) {
 	U.settings.set(K.box, e), e === null ? (Y(), J({
 		box: e,
 		accuracy: null
 	})) : J({ box: e });
 }
-function Yt(e, t, n) {
+function Qt(e, t, n) {
 	let { rect: r } = e, i = ({ x: i, y: a }) => {
 		let o = e.toScreen(i, a);
 		return {
@@ -2948,13 +2952,13 @@ function Yt(e, t, n) {
 		i(c)
 	];
 }
-async function Xt() {
-	let e = Dt;
+async function $t() {
+	let e = At;
 	if (!e) return;
 	Y();
-	let { chart: t, safety: n } = q().getState(), i = U.stores.useDevelopStore.getState().photoId, a = await St({ space: yt });
-	if (!a || !Et?.getState().open || U.stores.useDevelopStore.getState().photoId !== i) return;
-	let o = $e(a, Yt(e, a.width, a.height), r(t), n);
+	let { chart: t, safety: n } = q().getState(), i = U.stores.useDevelopStore.getState().photoId, a = await Tt({ space: St });
+	if (!a || !kt?.getState().open || U.stores.useDevelopStore.getState().photoId !== i) return;
+	let o = $e(a, Qt(e, a.width, a.height), r(t), n);
 	if (!o) return;
 	let s = o.map((e) => e.deltaE);
 	J({
@@ -2966,33 +2970,33 @@ async function Xt() {
 			summary: te(s),
 			deltas: s
 		}
-	}), Ht();
+	}), Gt();
 }
-function Zt(e) {
+function en(e) {
 	let t = q().getState(), n = t.pending;
 	if (!n) return;
-	let r = ge(_t(e.getParams()), zt(t, n));
-	Y(), e.setParams(G(r)), e.commit("Colour Look Up Table calibration"), U.settings.set(K.lastCalibration, r);
+	let r = ge(bt(e.getParams()), Ht(t, n));
+	Y(), e.setParams(G(r)), e.commit("Colour Look Up Table calibration", { detail: ft(r.patches.length) }), U.settings.set(K.lastCalibration, r);
 }
-function Qt(e) {
-	let t = Nt(U.settings.get(K.lastCalibration, null));
-	t && (Y(), e.setParams(G(t)), e.commit("Colour Look Up Table reuse calibration"));
+function tn(e) {
+	let t = It(U.settings.get(K.lastCalibration, null));
+	t && (Y(), e.setParams(G(t)), e.commit("Colour Look Up Table reuse calibration", { detail: ft(t.patches.length) }));
 }
 //#endregion
 //#region src/ChartOverlay.tsx
-var $t = 15, en = 2.3, tn = 4.6;
-function nn() {
+var nn = 15, rn = 2.3, an = 4.6;
+function on() {
 	U.develop.setCanvasTool({
-		overlay: ln,
+		overlay: fn,
 		zoomable: !0,
-		onEscape: () => Ut(!1)
+		onEscape: () => Kt(!1)
 	});
 }
-function rn() {
+function sn() {
 	U.develop.setCanvasTool(null);
 }
-var an = (e) => Math.round(e * 100) / 100, on = (e) => `rgb(${Ae(e).map((e) => Math.round(255 * Math.min(1, Math.max(0, e)))).join(", ")})`, sn = (e, t) => e.map((e) => Math.hypot(t.x - e.x, t.y - e.y) < $t);
-function cn(e, t) {
+var cn = (e) => Math.round(e * 100) / 100, ln = (e) => `rgb(${Ae(e).map((e) => Math.round(255 * Math.min(1, Math.max(0, e)))).join(", ")})`, un = (e, t) => e.map((e) => Math.hypot(t.x - e.x, t.y - e.y) < nn);
+function dn(e, t) {
 	let n = t.x - e.from.x, r = t.y - e.from.y, [i, a, o, s] = e.start.map((t, i) => e.active[i] ? {
 		x: t.x + n,
 		y: t.y + r
@@ -3004,7 +3008,7 @@ function cn(e, t) {
 		s
 	];
 }
-function ln(e) {
+function fn(e) {
 	let t = U.develop.useDevelopOverlay(), n = q()((e) => e), i = H.useRef(null), [a, o] = H.useState(null), [s, c] = H.useState([
 		!1,
 		!1,
@@ -3043,7 +3047,7 @@ function ln(e) {
 	}, [d]);
 	if (H.useEffect(() => {
 		let e = m && (n.box ?? h(m));
-		Rt(l && u && e ? {
+		Vt(l && u && e ? {
 			rect: l,
 			toScreen: u,
 			box: e
@@ -3054,7 +3058,7 @@ function ln(e) {
 		u,
 		h,
 		n.box
-	]), H.useEffect(() => () => Rt(null), []), !m || !d) return null;
+	]), H.useEffect(() => () => Vt(null), []), !m || !d) return null;
 	let g = r(n.chart), _ = We(m), v = _ ? et(g, _.forward, n.safety) : [], y = n.accuracy?.deltas, b = (e, t) => _ ? [B(e, _.forward), B(t, _.forward)] : [], x = (e) => U.develop.framePoint(e.currentTarget, e.clientX, e.clientY), { HandleDot: S, HandleShape: C } = U.develop;
 	return /* @__PURE__ */ H.createElement("div", {
 		"data-chart-surface": "",
@@ -3067,7 +3071,7 @@ function ln(e) {
 		},
 		onPointerDown: (e) => {
 			if (e.button !== 0) return;
-			let t = x(e), n = sn(m, t);
+			let t = x(e), n = un(m, t);
 			n.some(Boolean) && (e.preventDefault(), e.currentTarget.setPointerCapture?.(e.pointerId), i.current = {
 				pointerId: e.pointerId,
 				from: t,
@@ -3078,24 +3082,24 @@ function ln(e) {
 		onPointerMove: (e) => {
 			let t = i.current;
 			if (t && t.pointerId === e.pointerId) {
-				o(cn(t, x(e)));
+				o(dn(t, x(e)));
 				return;
 			}
-			let n = sn(m, x(e));
+			let n = un(m, x(e));
 			n.some((e, t) => e !== s[t]) && c(n);
 		},
 		onPointerUp: (e) => {
 			let t = i.current;
 			if (!t || t.pointerId !== e.pointerId) return;
 			i.current = null;
-			let n = h(cn(t, x(e)));
-			o(null), n && Jt(n);
+			let n = h(dn(t, x(e)));
+			o(null), n && Zt(n);
 		},
 		onPointerCancel: () => {
 			i.current = null, o(null);
 		},
 		onDoubleClick: () => {
-			i.current = null, o(null), Jt(null);
+			i.current = null, o(null), Zt(null);
 		}
 	}, /* @__PURE__ */ H.createElement("svg", {
 		width: "100%",
@@ -3131,11 +3135,11 @@ function ln(e) {
 				a
 			],
 			closed: !0
-		}), o > en ? /* @__PURE__ */ H.createElement(C, { points: [n, i] }) : null, o > tn ? /* @__PURE__ */ H.createElement(C, { points: [r, a] }) : null, /* @__PURE__ */ H.createElement("circle", {
-			cx: an(e.centre.x),
-			cy: an(e.centre.y),
-			r: an(e.dotRadius),
-			fill: on(g.values[t].lab)
+		}), o > rn ? /* @__PURE__ */ H.createElement(C, { points: [n, i] }) : null, o > an ? /* @__PURE__ */ H.createElement(C, { points: [r, a] }) : null, /* @__PURE__ */ H.createElement("circle", {
+			cx: cn(e.centre.x),
+			cy: cn(e.centre.y),
+			r: cn(e.dotRadius),
+			fill: ln(g.values[t].lab)
 		}));
 	}), m.map((e, t) => /* @__PURE__ */ H.createElement("g", {
 		key: t,
@@ -3147,7 +3151,7 @@ function ln(e) {
 }
 //#endregion
 //#region src/patches.ts
-var un = Object.freeze({
+var pn = Object.freeze({
 	L: {
 		min: -100,
 		max: 200
@@ -3160,22 +3164,22 @@ var un = Object.freeze({
 		min: -128,
 		max: 128
 	}
-}), dn = 128, fn = .01, pn = 1e-4, mn = (e, t, n) => e > n ? n : e < t ? t : e, hn = (e) => Math.sqrt(e[1] * e[1] + e[2] * e[2]);
-function gn(e, t, n) {
+}), mn = 128, hn = .01, gn = 1e-4, _n = (e, t, n) => e > n ? n : e < t ? t : e, vn = (e) => Math.sqrt(e[1] * e[1] + e[2] * e[2]);
+function yn(e, t, n) {
 	let { source: r, target: i } = e.patches[t];
 	return n ? {
 		L: i[0],
 		a: i[1],
 		b: i[2],
-		C: hn(i)
+		C: vn(i)
 	} : {
 		L: i[0] - r[0],
 		a: i[1] - r[1],
 		b: i[2] - r[2],
-		C: hn(i) - hn(r)
+		C: vn(i) - vn(r)
 	};
 }
-function _n(e, t, n) {
+function bn(e, t, n) {
 	return t < 0 || t >= e.patches.length ? e : {
 		...e,
 		patches: e.patches.map((e, r) => r === t ? {
@@ -3184,34 +3188,34 @@ function _n(e, t, n) {
 		} : e)
 	};
 }
-var vn = (e, t, n, r) => _n(e, t, ({ source: e, target: t }) => [
+var xn = (e, t, n, r) => bn(e, t, ({ source: e, target: t }) => [
 	r ? n : e[0] + n,
 	t[1],
 	t[2]
-]), yn = (e, t, n, r) => _n(e, t, ({ source: e, target: t }) => [
+]), Sn = (e, t, n, r) => bn(e, t, ({ source: e, target: t }) => [
 	t[0],
-	mn(r ? n : e[1] + n, -128, dn),
+	_n(r ? n : e[1] + n, -128, mn),
 	t[2]
-]), bn = (e, t, n, r) => _n(e, t, ({ source: e, target: t }) => [
+]), Cn = (e, t, n, r) => bn(e, t, ({ source: e, target: t }) => [
 	t[0],
 	t[1],
-	mn(r ? n : e[2] + n, -128, dn)
-]), xn = (e, t, n, r) => _n(e, t, ({ source: e, target: t }) => {
-	let i = Math.max(pn, hn(t)), a = mn(r ? n : hn(e) + n, fn, dn);
+	_n(r ? n : e[2] + n, -128, mn)
+]), wn = (e, t, n, r) => bn(e, t, ({ source: e, target: t }) => {
+	let i = Math.max(gn, vn(t)), a = _n(r ? n : vn(e) + n, hn, mn);
 	return [
 		t[0],
-		mn(t[1] * a / i, -128, dn),
-		mn(t[2] * a / i, -128, dn)
+		_n(t[1] * a / i, -128, mn),
+		_n(t[2] * a / i, -128, mn)
 	];
-}), Sn = (e, t) => _n(e, t, ({ source: e }) => e);
-function Cn(e, t) {
+}), Tn = (e, t) => bn(e, t, ({ source: e }) => e);
+function En(e, t) {
 	return t < 0 || t >= e.patches.length ? e : {
 		...e,
 		patches: e.patches.filter((e, n) => n !== t)
 	};
 }
-var wn = ({ source: e, target: t }) => Math.abs(t[0] - e[0]) > 1e-5 || Math.abs(t[1] - e[1]) > 1e-5 || Math.abs(t[2] - e[2]) > 1e-5;
-function Tn(e) {
+var Dn = ({ source: e, target: t }) => Math.abs(t[0] - e[0]) > 1e-5 || Math.abs(t[1] - e[1]) > 1e-5 || Math.abs(t[2] - e[2]) > 1e-5;
+function On(e) {
 	return e > 24 ? {
 		cols: 7,
 		rows: 7
@@ -3220,14 +3224,14 @@ function Tn(e) {
 		rows: 4
 	};
 }
-var En = (e, t) => (e[0] - t[0]) ** 2 + (e[1] - t[1]) ** 2 + (e[2] - t[2]) ** 2;
-function Dn(e, t) {
+var kn = (e, t) => (e[0] - t[0]) ** 2 + (e[1] - t[1]) ** 2 + (e[2] - t[2]) ** 2;
+function An(e, t) {
 	if (e.patches.length === 0) return null;
 	let n = 0;
-	for (let r = 1; r < e.patches.length; r++) En(t, e.patches[r].source) < En(t, e.patches[n].source) && (n = r);
+	for (let r = 1; r < e.patches.length; r++) kn(t, e.patches[r].source) < kn(t, e.patches[n].source) && (n = r);
 	return n;
 }
-function On(e, t, n) {
+function jn(e, t, n) {
 	if (n.some((e) => Math.abs(e) <= .001) || e.patches.some(({ source: e }) => e.every((e, t) => Math.abs(n[t] - e) < .001))) return null;
 	let r = {
 		source: n,
@@ -3249,41 +3253,41 @@ function On(e, t, n) {
 }
 //#endregion
 //#region src/Grid.tsx
-var kn = (e) => `rgb(${Ae(e).map((e) => Math.round(255 * Math.min(1, Math.max(0, e)))).join(", ")})`, An = (e) => e.toFixed(2), jn = "Patches with an outline have been moved. Click or Enter to select, double-click or Backspace to reset, right-click or Delete to delete; with the picker on, Shift+click or Shift+Enter puts the picked colour here.", Mn = {
+var Mn = (e) => `rgb(${Ae(e).map((e) => Math.round(255 * Math.min(1, Math.max(0, e)))).join(", ")})`, Nn = (e) => e.toFixed(2), Pn = "Patches with an outline have been moved. Click or Enter to select, double-click or Backspace to reset, right-click or Delete to delete; with the picker on, Shift+click or Shift+Enter puts the picked colour here.", Fn = {
 	ArrowLeft: [-1, 0],
 	ArrowRight: [1, 0],
 	ArrowUp: [0, -1],
 	ArrowDown: [0, 1]
 };
-function Nn({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEdit: a }) {
-	let o = e.patches.length, { cols: s, rows: c } = Tn(o), l = (e, t, [n, r]) => {
+function In({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEdit: a }) {
+	let o = e.patches.length, { cols: s, rows: c } = On(o), l = (e, t, [n, r]) => {
 		let i = t % s + n, a = Math.floor(t / s) + r;
 		if (i < 0 || i >= s || a < 0 || a >= c) return;
 		let o = e.parentElement?.children[a * s + i];
 		o instanceof HTMLElement && o.focus();
 	}, u = (s) => {
-		let c = s < o ? e.patches[s] : null, u = c ? `L ${An(c.source[0])}  a ${An(c.source[1])}  b ${An(c.source[2])}\n${jn}` : jn, d = (e) => {
+		let c = s < o ? e.patches[s] : null, u = c ? `L ${Nn(c.source[0])}  a ${Nn(c.source[1])}  b ${Nn(c.source[2])}\n${Pn}` : Pn, d = (e) => {
 			if (e && r) {
-				let e = On(t, s, r);
+				let e = jn(t, s, r);
 				if (!e) return;
 				i(e.index), a(e.params, "picked patch");
 			} else o > 0 && i(Math.min(s, o - 1));
 		}, f = () => {
-			s < t.patches.length && a(Sn(t, s), "reset patch");
+			s < t.patches.length && a(Tn(t, s), "reset patch");
 		}, p = () => {
-			s < t.patches.length && a(Cn(t, s), "delete patch");
+			s < t.patches.length && a(En(t, s), "delete patch");
 		}, m = (e) => {
 			e.preventDefault(), p();
 		}, h = (e) => {
 			if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-			let t = Mn[e.key];
+			let t = Fn[e.key];
 			if (t) l(e.currentTarget, s, t);
 			else if (e.key === "Enter" || e.key === " ") d(e.shiftKey);
 			else if (e.key === "Backspace") f();
 			else if (e.key === "Delete") p();
 			else return;
 			e.preventDefault();
-		}, g = c !== null && wn(c), _ = c && s === n ? c.source[0] > 80 ? "#000" : "#fff" : null;
+		}, g = c !== null && Dn(c), _ = c && s === n ? c.source[0] > 80 ? "#000" : "#fff" : null;
 		return /* @__PURE__ */ H.createElement("div", {
 			key: s,
 			role: "button",
@@ -3299,7 +3303,7 @@ function Nn({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEd
 			onKeyDown: h,
 			style: {
 				position: "relative",
-				background: c ? kn(c.source) : "transparent",
+				background: c ? Mn(c.source) : "transparent",
 				boxShadow: g ? "inset 0 0 0 2px rgb(204, 204, 204), inset 0 0 0 3px rgb(51, 51, 51)" : void 0,
 				cursor: "pointer"
 			}
@@ -3326,13 +3330,13 @@ function Nn({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEd
 }
 //#endregion
 //#region src/presets.ts
-var Pn = (e) => ({
+var Ln = (e) => ({
 	...T,
 	patches: e.map((e) => ({
 		source: e,
 		target: e
 	}))
-}), Fn = [
+}), Rn = [
 	[
 		17.46094512939453,
 		8.492887496948242,
@@ -3453,7 +3457,7 @@ var Pn = (e) => ({
 		-3.687053918838501,
 		41.2851676940918
 	]
-], In = [
+], zn = [
 	[
 		10,
 		48,
@@ -3699,11 +3703,11 @@ var Pn = (e) => ({
 		0,
 		0
 	]
-], Ln = 1180;
-function Rn(e) {
-	if (e.length !== 2 * Ln) throw Error(`expected ${2 * Ln} hex digits, got ${e.length}`);
-	let t = new DataView(new ArrayBuffer(Ln));
-	for (let n = 0; n < Ln; n++) t.setUint8(n, parseInt(e.slice(2 * n, 2 * n + 2), 16));
+], Bn = 1180;
+function Vn(e) {
+	if (e.length !== 2 * Bn) throw Error(`expected ${2 * Bn} hex digits, got ${e.length}`);
+	let t = new DataView(new ArrayBuffer(Bn));
+	for (let n = 0; n < Bn; n++) t.setUint8(n, parseInt(e.slice(2 * n, 2 * n + 2), 16));
 	let [n, r, i, a, o, s] = [
 		0,
 		1,
@@ -3728,50 +3732,50 @@ function Rn(e) {
 		}))
 	};
 }
-var zn = [
+var Hn = [
 	{
 		id: "it8-skin-tones",
 		label: "IT8 skin tones",
-		params: Pn(Fn)
+		params: Ln(Rn)
 	},
 	{
 		id: "expanded-checker",
 		label: "Expanded colour checker",
-		params: Pn(In)
+		params: Ln(zn)
 	},
 	{
 		id: "helmholtz-kohlrausch",
 		label: "Helmholtz–Kohlrausch monochrome",
-		params: Rn("9738b84231c098426fb8814234a82d422ac41d422e3fa04100004843f7daa24257e09a422a1a984225113842f89cc9410836ca4295049542ad1c9242887370427cb32b427c512242b5a40742545bd141808740412cc6964262e484429604c44100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ef6d3bc152c2acc1ef6566c093a522c2e7d4e4c1a87c7cc100000000b4c4dd407af09e40d060df418afc7d421dadd0413ec5124097d79041fcba2642fc9f484183eb92415d6b7040fcdcdc41b8fe2f42b64a1740fc8612c1276defc144432ec100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d237eb4022a72842f5639742396d1442a2660d411c338b40000000006e35ca408df2054289658d4132327a4118427741d4cf08c0f8a4d5c03abed7c13fac36c23b41a6c03c2230c07d5088c26caff7c1e0e9c6bff14ecec073b028c29e0accc10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085f2b642a4ba9a423c9a8442a6493c428baf28425667b64100004843a836a142a84e9b4226719d421cb15d424c22ee4175fcca4211ae96426e6d9a4243878142ef45354222f82542629527420280ff416c2066417e3996420d838e424182e3410000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fa370000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c8b700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004837000000000000c8b60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018000000")
+		params: Vn("9738b84231c098426fb8814234a82d422ac41d422e3fa04100004843f7daa24257e09a422a1a984225113842f89cc9410836ca4295049542ad1c9242887370427cb32b427c512242b5a40742545bd141808740412cc6964262e484429604c44100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ef6d3bc152c2acc1ef6566c093a522c2e7d4e4c1a87c7cc100000000b4c4dd407af09e40d060df418afc7d421dadd0413ec5124097d79041fcba2642fc9f484183eb92415d6b7040fcdcdc41b8fe2f42b64a1740fc8612c1276defc144432ec100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000d237eb4022a72842f5639742396d1442a2660d411c338b40000000006e35ca408df2054289658d4132327a4118427741d4cf08c0f8a4d5c03abed7c13fac36c23b41a6c03c2230c07d5088c26caff7c1e0e9c6bff14ecec073b028c29e0accc10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000085f2b642a4ba9a423c9a8442a6493c428baf28425667b64100004843a836a142a84e9b4226719d421cb15d424c22ee4175fcca4211ae96426e6d9a4243878142ef45354222f82542629527420280ff416c2066417e3996420d838e424182e3410000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fa370000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c8b700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004837000000000000c8b60000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018000000")
 	},
 	{
 		id: "astia",
 		label: "Fuji Astia emulation",
-		params: Rn("20f59e427e278d42a2ae6f4218265742c69f4e4282bb1b4200831942eca40942d85cb641000048430000c842083a964214368d42fb258b42928b73424cad4d4231ab3e42093f3c42d38e0c42d828fb412299b841c6e7ad41b2a0a44296dd90422827874224e97c42f4606f425c795b42088b434229b7154206ff1442f61f074229a70442a620fa4120bc9b4160729b41bc109b41ce889441be73904110486e419878b940fa849142fc3c7d42e4d37442aed36f42c5b50d42877d0742e821a0411ae11341a871a4be4a1979c17d9794c18c26ebc17682e8bfec9823c1d2ae6cc03bca04c27ea111c10000000000000000bcda0b3f18478e40040b023f66ca9741097a96413c7eb14104090b41079b0b4236804a423a1624412c95ab41f8e0323f672c684136a909401fb4dc4134380e4188acfe400e6d3e425f60564040228d40b041904176f8dd41127986420bcc2a42b88bc041e7eaa9402ab50341e5f6f841a2dab840333c36426ae64fc106e5aac1a0eac5c19e42babf844ad8c139be78c198f65fc1101fa8bda089444163890b413a7f8a41c748b741979736422c2798413b18fc4024fde6414f3b73410000000000000000fcfb134234fb754246425b4140dc353f4487ce412cf53142ea844d41089ebb41bc42ed411c3d7641af131b41aea35ac0e48351c13f1a92c0b182a7c1892d8ac158c606c2406af6c1992d3ac1dd9ae2c149a950c2c608e7c0c0ff0dc268aaf3c1bf8b90c1aea004c21f564bc2db46c9c0a8a098bf5ee18cc20b3878c18de1d7c1e0c533c142ba1bc1ecd83cc106d411c20603e9c0907a30c0bea4a142fe288c42d48b6042a4c54e42ac414842f68a1542804a1442510b06429c18ac41264845435e58b24213c197428e4b8d4255e18c42ceb17542d0d64042d3293942f92f364293aa0f4296bc0c42b42fb841ceadb441ca69a542e67e984293338742c2248742a8c07c42ee3c6342923a5a429e07184213dc2042d6901f42301d0d42778a2442d6dfd74108a7b541baecc641de56e841bedfb3417a076f41ec9dc24123d19742081185424e427a427c4578424ab81942c07c224200eea94108d1134170d930bfd5e49ac143b4adc1e3180bc2248b4dbf3e6624c13e266bc034f6c6c1f5a3ecc000803bb9008890baf892bf3eb7ffc0400a16fd3f497ab04161009a416eddc941121a0d417b740d42cbf6354235603e4136ce9c41002c493eda48614199e90640ac88f64135230e41a69fac40dbb23c427bce3540a18b4d40f4ce5a41c7b0d84110816b42b4ddf741d01a98418d2510413dcc8b412331bd41efe896407578e64129fd98c1617010c2242005c23e4d85c05be37ac194fa68bf0178d2c028bacc3d46f2674121d83a413a349f416a60d141d6e0264272e8a2417c590f414c1cc241c4df634100e0f63a00b6003c1df73442b2b97442d4d78f41481be73f06bbca41d39c1642f48c674191c5a8414638b9413cc6794191c3354102e024c0262653c11276b8c07a3ad5c1d4d8c1c1e7b039c28ec129c2b5156ec1d82a26c2160a97c2626400c1bec74ac2fe5bf6c1465e87c13ab90dc2c5c47ec2581a2bc038ea0cbf06b38bc2488593c1f8140dc240a6b6c1689254c182c683c13e216cc2a03dd9c0028e10c031000000")
+		params: Vn("20f59e427e278d42a2ae6f4218265742c69f4e4282bb1b4200831942eca40942d85cb641000048430000c842083a964214368d42fb258b42928b73424cad4d4231ab3e42093f3c42d38e0c42d828fb412299b841c6e7ad41b2a0a44296dd90422827874224e97c42f4606f425c795b42088b434229b7154206ff1442f61f074229a70442a620fa4120bc9b4160729b41bc109b41ce889441be73904110486e419878b940fa849142fc3c7d42e4d37442aed36f42c5b50d42877d0742e821a0411ae11341a871a4be4a1979c17d9794c18c26ebc17682e8bfec9823c1d2ae6cc03bca04c27ea111c10000000000000000bcda0b3f18478e40040b023f66ca9741097a96413c7eb14104090b41079b0b4236804a423a1624412c95ab41f8e0323f672c684136a909401fb4dc4134380e4188acfe400e6d3e425f60564040228d40b041904176f8dd41127986420bcc2a42b88bc041e7eaa9402ab50341e5f6f841a2dab840333c36426ae64fc106e5aac1a0eac5c19e42babf844ad8c139be78c198f65fc1101fa8bda089444163890b413a7f8a41c748b741979736422c2798413b18fc4024fde6414f3b73410000000000000000fcfb134234fb754246425b4140dc353f4487ce412cf53142ea844d41089ebb41bc42ed411c3d7641af131b41aea35ac0e48351c13f1a92c0b182a7c1892d8ac158c606c2406af6c1992d3ac1dd9ae2c149a950c2c608e7c0c0ff0dc268aaf3c1bf8b90c1aea004c21f564bc2db46c9c0a8a098bf5ee18cc20b3878c18de1d7c1e0c533c142ba1bc1ecd83cc106d411c20603e9c0907a30c0bea4a142fe288c42d48b6042a4c54e42ac414842f68a1542804a1442510b06429c18ac41264845435e58b24213c197428e4b8d4255e18c42ceb17542d0d64042d3293942f92f364293aa0f4296bc0c42b42fb841ceadb441ca69a542e67e984293338742c2248742a8c07c42ee3c6342923a5a429e07184213dc2042d6901f42301d0d42778a2442d6dfd74108a7b541baecc641de56e841bedfb3417a076f41ec9dc24123d19742081185424e427a427c4578424ab81942c07c224200eea94108d1134170d930bfd5e49ac143b4adc1e3180bc2248b4dbf3e6624c13e266bc034f6c6c1f5a3ecc000803bb9008890baf892bf3eb7ffc0400a16fd3f497ab04161009a416eddc941121a0d417b740d42cbf6354235603e4136ce9c41002c493eda48614199e90640ac88f64135230e41a69fac40dbb23c427bce3540a18b4d40f4ce5a41c7b0d84110816b42b4ddf741d01a98418d2510413dcc8b412331bd41efe896407578e64129fd98c1617010c2242005c23e4d85c05be37ac194fa68bf0178d2c028bacc3d46f2674121d83a413a349f416a60d141d6e0264272e8a2417c590f414c1cc241c4df634100e0f63a00b6003c1df73442b2b97442d4d78f41481be73f06bbca41d39c1642f48c674191c5a8414638b9413cc6794191c3354102e024c0262653c11276b8c07a3ad5c1d4d8c1c1e7b039c28ec129c2b5156ec1d82a26c2160a97c2626400c1bec74ac2fe5bf6c1465e87c13ab90dc2c5c47ec2581a2bc038ea0cbf06b38bc2488593c1f8140dc240a6b6c1689254c182c683c13e216cc2a03dd9c0028e10c031000000")
 	},
 	{
 		id: "classic-chrome",
 		label: "Fuji Classic Chrome emulation",
-		params: Rn("d303b542eb5a9742ccdd7d4288707142ee9d40427af718427062d641000048430000c8420d96bc42faeaae429c32aa423a6ca9423c9ba7425993a0424e639542788d9242a722894260eb7f42d2876b420c724442dcba4042b6c02b42a8990b421276de41ac68c2410790a542393b9242a7279242a45d8f42a132864230e57e42002145426c3f44428a0b274204e62342b092fd41d68fcd41e02cbb419e07bb41ac2433413247b742a3ad9242006a924293d98142ae892e422cd42642366a26429c7ec44175d738c170f6d7c16fbc62c0116916c25d263dc13639f4c1352ac7c0000000000000000050176d3fe59a98400047863f168f2a401e8d0a41d72e8c418626bb4110dd5341c02f0e4270d9b03ef8c9fd4116fbb9411f8f6542391bfa41a0872f42815d56415e5f06420deec841b2d5b141de5f0841ee252342db21154160bd43405af34f40d5688e42624ea741f1799641242473400a34294238e8114241ee0f41383f184052f118c1724989c18c3c9ec0cf0decc138a006c29d4f65c0ef399fc1ea1696c17ba0f7405e30a741a026964231230042f235c641d6eee641aa7a5a410000000000000000b421d241467c8142ae6de741f7a0ee40a00da9423cb40742d6f24240461c864112558741c9ae1542089484423d261242e79d0a427392c240668cd341d554b241dd0ced40e72188c1091983c1e40b55c1f7b6cdc1304713c2360f12c0b8ca24c06a8319c232e36dc2a96dffc185040ac00e1ae8c1449c95c2c20370c29c0736bf6cce33c12c2200c2d0235cc177a125c2aa6f4fc11aab49c1bcb428c274a900c14babb542f2118d42489f6a42e4de5442c2153142be3202428ef2be4137584743b41ac3428d7dc042f9e4a7422c8fac425b61b04217c69a42d69e9b4255ec974210fa8c4298b687428a7a714282ef5f4292923942805242423c032d4222a90e421665d841a0dbda4154d9aa4255269e425ac99842d51a9a42a8bf8b4244637e42ea414542eac56a4280184042bb6d3542a4070042bf650242a7c111425a620642466841414be5b34248d59042e58c95422ef8814264842c423bef2542bc3f3742e63ac141fb61aac16444c7c1b455523ff40b0ec259efe8c055ec9cc166182cc00000fab800007ab97fc70fc15aec44c1c0eaa4bf4e5fe84072b9f9c0cf0a0041e0859641ac1d5241bb43b641d2a95840ce0bdb41420ca541583e2842c50aba416d47f641188f51410313b5416eec9f41b120c041284ba040a6b2e3417c0ffbbf711224407cdd2f40d2a2364219c555c0daaef1407be03240a8b5b4412e221e402cc6bcbe3067883f51cbc5c1e74603c2d25b09c188a03bc2be01abc1b07bb0c029248cc131a90ac1320d4a41a82c6e416a983f42cd15b741b8ef8941c00e88415aeaee400080ed390010d63a78ed0242dcc74f427ad0de41c023394128677642a7aecb4154458440d4f8504140563b41a9c3e64150812542f354c6414e45ba41bab6c240b6a49241c3a15c412c6e08410c168ec108f28cc1707549c18795ecc1a2b80cc2b861c2bf40480bc035b8d1c13b7a27c2875cb7c18a91acbfc9cd7ac13b382fc27eed03c2003cbe3abf62ecc03433dec17f0a69c1b58ae7c1fc0df5c09cbf17c143b7d6c124d68ac031000000")
+		params: Vn("d303b542eb5a9742ccdd7d4288707142ee9d40427af718427062d641000048430000c8420d96bc42faeaae429c32aa423a6ca9423c9ba7425993a0424e639542788d9242a722894260eb7f42d2876b420c724442dcba4042b6c02b42a8990b421276de41ac68c2410790a542393b9242a7279242a45d8f42a132864230e57e42002145426c3f44428a0b274204e62342b092fd41d68fcd41e02cbb419e07bb41ac2433413247b742a3ad9242006a924293d98142ae892e422cd42642366a26429c7ec44175d738c170f6d7c16fbc62c0116916c25d263dc13639f4c1352ac7c0000000000000000050176d3fe59a98400047863f168f2a401e8d0a41d72e8c418626bb4110dd5341c02f0e4270d9b03ef8c9fd4116fbb9411f8f6542391bfa41a0872f42815d56415e5f06420deec841b2d5b141de5f0841ee252342db21154160bd43405af34f40d5688e42624ea741f1799641242473400a34294238e8114241ee0f41383f184052f118c1724989c18c3c9ec0cf0decc138a006c29d4f65c0ef399fc1ea1696c17ba0f7405e30a741a026964231230042f235c641d6eee641aa7a5a410000000000000000b421d241467c8142ae6de741f7a0ee40a00da9423cb40742d6f24240461c864112558741c9ae1542089484423d261242e79d0a427392c240668cd341d554b241dd0ced40e72188c1091983c1e40b55c1f7b6cdc1304713c2360f12c0b8ca24c06a8319c232e36dc2a96dffc185040ac00e1ae8c1449c95c2c20370c29c0736bf6cce33c12c2200c2d0235cc177a125c2aa6f4fc11aab49c1bcb428c274a900c14babb542f2118d42489f6a42e4de5442c2153142be3202428ef2be4137584743b41ac3428d7dc042f9e4a7422c8fac425b61b04217c69a42d69e9b4255ec974210fa8c4298b687428a7a714282ef5f4292923942805242423c032d4222a90e421665d841a0dbda4154d9aa4255269e425ac99842d51a9a42a8bf8b4244637e42ea414542eac56a4280184042bb6d3542a4070042bf650242a7c111425a620642466841414be5b34248d59042e58c95422ef8814264842c423bef2542bc3f3742e63ac141fb61aac16444c7c1b455523ff40b0ec259efe8c055ec9cc166182cc00000fab800007ab97fc70fc15aec44c1c0eaa4bf4e5fe84072b9f9c0cf0a0041e0859641ac1d5241bb43b641d2a95840ce0bdb41420ca541583e2842c50aba416d47f641188f51410313b5416eec9f41b120c041284ba040a6b2e3417c0ffbbf711224407cdd2f40d2a2364219c555c0daaef1407be03240a8b5b4412e221e402cc6bcbe3067883f51cbc5c1e74603c2d25b09c188a03bc2be01abc1b07bb0c029248cc131a90ac1320d4a41a82c6e416a983f42cd15b741b8ef8941c00e88415aeaee400080ed390010d63a78ed0242dcc74f427ad0de41c023394128677642a7aecb4154458440d4f8504140563b41a9c3e64150812542f354c6414e45ba41bab6c240b6a49241c3a15c412c6e08410c168ec108f28cc1707549c18795ecc1a2b80cc2b861c2bf40480bc035b8d1c13b7a27c2875cb7c18a91acbfc9cd7ac13b382fc27eed03c2003cbe3abf62ecc03433dec17f0a69c1b58ae7c1fc0df5c09cbf17c143b7d6c124d68ac031000000")
 	},
 	{
 		id: "monochrome",
 		label: "Fuji Monochrome emulation",
-		params: Rn("287bc242632bb84226d3b54263b1a142befa904280da8942e09a88426c9d67425e6254420abc3042000048438be5aa4213ca99420d748842548c7c42d00a5942a46147422410444227060042b8bfff41348ec742c672b04293a7aa425e7f9d425e779b421a2c9a422b1f9a42fd0b87420a1e7b426e0772429e404a422a3e4a4220fc47423e8d414290c1e8412c6ddd412422cf41cce0b7419cc96441050bc4427c9fc142cebba142dbe0a04224bba04239449f4206e96e42bcec42428292e341b63ed641ca5f2dc02cfe09bfeab32cc0ca08ccc1a49ebbc1640dfcc09c6465bf7de528c2828667c19a8516c2000000002024e040c553d1419ee5594166cd9d4102e2164294636342ae0a19427699cb41a4e0de3e24a60a3fca0aa24112b99040fe569340f8adb441dc810d42aa00f740e048cc3f226070428bc677410000fa3f1053a840e46ed341aea6494144836441a2fd2f42a702824152a14142a2ea103f00e426c1c897d0c1f462f6c1fbfea9c1cb29f1c1175d1ac1efcfb9c1175407c281b891c19ced14c161f0d04192d26b42863e9a41fd251042c58c5041189b884282c51641d981fa416aa89d413b0e1e4100000000ca02b040c8fafa3ffde2b541a4fc0641c47e2e429fb2da404125b14124141a3f7c06a53fc0aae9be3817c0c16f24a8c09a8cabc1e0f6fac154eb25c2927530c2389b4fc1e97a4cc210946ec23e2934c148e702c2400ce8c1257492c2c1fe84c15e791ac2868f90c2599db5c2f66fe9c082aa61c09e38abc0585464bfcec916c2f6cfb8c16b022bc14d3275c26955a0c11a2946c146d9fac1ccf5be428046ac4247acbe4208b697427529894244c87f421ac5874230733d42722546425c5c07426aca474358f8b9421ea1a6427ee58d42e7208842d2416a426a656742fa625742012c0f4280bafb414f0ec542b457bf42a8eab14292dd9c421c95a242e5e4a54279da9942574c8842ff55914222fd7a420e9c4b42f8c44842c2da59421ae935421a45fa4126010c42ecdbd1418a2bd94140c36041ec10bf424b81a9425cfd8f421fa88b42abfb8742d9a9994298f23242ad2f12422a33bd41c8dabb41008ae3bc00b209bc8045e4bc00e87dbb0028a0ba00606aba0028a0ba0000fab700007ab900b0b3390000fa3880fdefbc00d2d7bb00c406bb00f8a7ba007014ba00b033ba0020cbb900a08c390010a43900349ebb8051e2bc003248bc0044c5bb00f6d1bb00ccd8bb00007abb0010a4ba00d004bb003072ba00803bb900007ab90060eab90000fa3700b0b3390010a4390060ea390060ea3900e8003a0007e4bc0008cfbb00a00cbb00940ebb0010a4ba00f47bbb0000fa3700803b390030f2390000fa3920a14f3e8081733de017503e0041eb3c00ec103c0060d13b0012133c0000c8b80020b23a008419bb00001639404f593e00e6433d0094723c0044133c00ec903b000c943b0068583b00040dbb005421bb001d713de0eb4e3ec097b63d00442c3d807d313d005d453d007ee53c004a123c00ca693c00d8d63b0070ad3a0070ad3a00b8533b008009b9001c22bb00e012bb00d04fbb003847bb00b86cbbc0334f3e802f3e3d004e6d3c0038793c0012133c005fe63c008009b90088dbba007c5dbb00705fbb31000000")
+		params: Vn("287bc242632bb84226d3b54263b1a142befa904280da8942e09a88426c9d67425e6254420abc3042000048438be5aa4213ca99420d748842548c7c42d00a5942a46147422410444227060042b8bfff41348ec742c672b04293a7aa425e7f9d425e779b421a2c9a422b1f9a42fd0b87420a1e7b426e0772429e404a422a3e4a4220fc47423e8d414290c1e8412c6ddd412422cf41cce0b7419cc96441050bc4427c9fc142cebba142dbe0a04224bba04239449f4206e96e42bcec42428292e341b63ed641ca5f2dc02cfe09bfeab32cc0ca08ccc1a49ebbc1640dfcc09c6465bf7de528c2828667c19a8516c2000000002024e040c553d1419ee5594166cd9d4102e2164294636342ae0a19427699cb41a4e0de3e24a60a3fca0aa24112b99040fe569340f8adb441dc810d42aa00f740e048cc3f226070428bc677410000fa3f1053a840e46ed341aea6494144836441a2fd2f42a702824152a14142a2ea103f00e426c1c897d0c1f462f6c1fbfea9c1cb29f1c1175d1ac1efcfb9c1175407c281b891c19ced14c161f0d04192d26b42863e9a41fd251042c58c5041189b884282c51641d981fa416aa89d413b0e1e4100000000ca02b040c8fafa3ffde2b541a4fc0641c47e2e429fb2da404125b14124141a3f7c06a53fc0aae9be3817c0c16f24a8c09a8cabc1e0f6fac154eb25c2927530c2389b4fc1e97a4cc210946ec23e2934c148e702c2400ce8c1257492c2c1fe84c15e791ac2868f90c2599db5c2f66fe9c082aa61c09e38abc0585464bfcec916c2f6cfb8c16b022bc14d3275c26955a0c11a2946c146d9fac1ccf5be428046ac4247acbe4208b697427529894244c87f421ac5874230733d42722546425c5c07426aca474358f8b9421ea1a6427ee58d42e7208842d2416a426a656742fa625742012c0f4280bafb414f0ec542b457bf42a8eab14292dd9c421c95a242e5e4a54279da9942574c8842ff55914222fd7a420e9c4b42f8c44842c2da59421ae935421a45fa4126010c42ecdbd1418a2bd94140c36041ec10bf424b81a9425cfd8f421fa88b42abfb8742d9a9994298f23242ad2f12422a33bd41c8dabb41008ae3bc00b209bc8045e4bc00e87dbb0028a0ba00606aba0028a0ba0000fab700007ab900b0b3390000fa3880fdefbc00d2d7bb00c406bb00f8a7ba007014ba00b033ba0020cbb900a08c390010a43900349ebb8051e2bc003248bc0044c5bb00f6d1bb00ccd8bb00007abb0010a4ba00d004bb003072ba00803bb900007ab90060eab90000fa3700b0b3390010a4390060ea390060ea3900e8003a0007e4bc0008cfbb00a00cbb00940ebb0010a4ba00f47bbb0000fa3700803b390030f2390000fa3920a14f3e8081733de017503e0041eb3c00ec103c0060d13b0012133c0000c8b80020b23a008419bb00001639404f593e00e6433d0094723c0044133c00ec903b000c943b0068583b00040dbb005421bb001d713de0eb4e3ec097b63d00442c3d807d313d005d453d007ee53c004a123c00ca693c00d8d63b0070ad3a0070ad3a00b8533b008009b9001c22bb00e012bb00d04fbb003847bb00b86cbbc0334f3e802f3e3d004e6d3c0038793c0012133c005fe63c008009b90088dbba007c5dbb00705fbb31000000")
 	},
 	{
 		id: "provia",
 		label: "Fuji Provia emulation",
-		params: Rn("aa1fae42b13a98429c8997420bbc8f4264bb81424e3f76423a034642de774542b8522142000048430000c8422467bc42f123b2422c209e4282049842fc5b9342567d8b423c50704286f657424e153842deec2f4239fc0d428857de41de0aca414552bd4233bdb342973099428ddb95420af59442f7df9442f0a89442a73d874206ff75428c79704248b5484214c93e42aaee344234af074246a0d04156a284412c803b41f8d7ba4248029d42ddd3964200e884421e123142485c2c42c80e2c42ce24c441ff528ec1f8f123c14b9869c05c0bfdc18c4191bf6dc517c25d1ad6c1f2cd3ec176a711c200000000000000003242bd3fce19a2407cc67a41c7b6784152e27a41982e1142ecbd9f4142e53142f0da7d423b50ff41e574314270501140f6fad04154c232414eef50402f2ce040164c1c4184deb64190aa8f4048930a42bd5d46409d2f6642a6bd4841704e5c40e18dd441b6b79a42ca88dc41ee6e5542333e7d413cc16d3e39061ec16f90cec1c6736ac1143cefc14e0ad8c180ce9dc181d75dc0f5da2dc1b2ce4141fd67a4414d0d26427e43c6419a48664289f20042a8713f42c7dbc441c3dd52410000000000000000a1cd1242fab58242300db2427767e94004a1cd41aa56844166861442a95c5542b9287a41c117b340f682cb414e54c440fdeb76411c4c0bc1469f58c0cce3f0c1537f02c1c7768ac13a0a9ec1d151cdc1a43e47c0946b09c2e9b036c2b8de42c0a5de98c15c0722c2934588c22a7911c2ef9cddc1377a1ec072313dc18f46f2c125f1f7c0acb628c2367522c1fe682bc2c68d55c1af28ccc1ff7ab44211c69742e6f08d42e2918942b03c7842061e6c4265603b42dd9f3942ae882142cc0e48430e6dc842e4f5c2429960b942005490427ab3994210e68c4225cc86427ea6664270774a42fcf6394250a931427a111642226bce41de78d441963fc3425c07b44204ad9b42b72d9d42f9cb9f42d1f59c42bd9c9c4221488742c23a854240d87f4264c648426cb54a4264ce5642f4d92d429ef80d42accba741007f3b4154cabc42993ba44260959b422b7396421c5a3742f48a4a42397a2c429c51e14190161fc222ff73c16fe39dc0cbbd33c2e00058bffabb4bc283daf8c181095ac138a6f4c10000fa3800007a386881b1c15b5c03c24454f83f04aaa64170cd9141ca3cd641a618bc415d2c2042e1bf5542fd60054232552a42b6da20408ab1c14178bfa140f258b440c0e3ba3d66036e414efafa41aa6a3340158303424c05fe3fcbf3344231607a40a2e66440a045da4109637d425dbb6741f4002542b7c23141b018ff3d9b08fac10b2f6cc231a3c3c11e1a72c21ceed2c1b33887c1346393c0d2a38ac0c4c7b9416c71c34101e52d4208cce641b8fd5842397b14429dda1b42e4a2c841aab68d41000048b8000016b9a12f504214e69c422a9e8d42e6791241c41ed941b39a4a417a52144297102642dc4e2b41a152ca40086ac441748eb3404a6369413aac87c09cef18c1bb1805c2be0f4bc1a7bce6c1bc6701c26233f4c1b6b040c0909a26c2c2e040c290ca65c0aaa4b2c1bce85ac2df088fc2423808c2f7d5b5c1255fbcbfd0ad1cc1eef8eac10e2832c18df519c2df67f4c0accb37c26cf164c1f460a3c131000000")
+		params: Vn("aa1fae42b13a98429c8997420bbc8f4264bb81424e3f76423a034642de774542b8522142000048430000c8422467bc42f123b2422c209e4282049842fc5b9342567d8b423c50704286f657424e153842deec2f4239fc0d428857de41de0aca414552bd4233bdb342973099428ddb95420af59442f7df9442f0a89442a73d874206ff75428c79704248b5484214c93e42aaee344234af074246a0d04156a284412c803b41f8d7ba4248029d42ddd3964200e884421e123142485c2c42c80e2c42ce24c441ff528ec1f8f123c14b9869c05c0bfdc18c4191bf6dc517c25d1ad6c1f2cd3ec176a711c200000000000000003242bd3fce19a2407cc67a41c7b6784152e27a41982e1142ecbd9f4142e53142f0da7d423b50ff41e574314270501140f6fad04154c232414eef50402f2ce040164c1c4184deb64190aa8f4048930a42bd5d46409d2f6642a6bd4841704e5c40e18dd441b6b79a42ca88dc41ee6e5542333e7d413cc16d3e39061ec16f90cec1c6736ac1143cefc14e0ad8c180ce9dc181d75dc0f5da2dc1b2ce4141fd67a4414d0d26427e43c6419a48664289f20042a8713f42c7dbc441c3dd52410000000000000000a1cd1242fab58242300db2427767e94004a1cd41aa56844166861442a95c5542b9287a41c117b340f682cb414e54c440fdeb76411c4c0bc1469f58c0cce3f0c1537f02c1c7768ac13a0a9ec1d151cdc1a43e47c0946b09c2e9b036c2b8de42c0a5de98c15c0722c2934588c22a7911c2ef9cddc1377a1ec072313dc18f46f2c125f1f7c0acb628c2367522c1fe682bc2c68d55c1af28ccc1ff7ab44211c69742e6f08d42e2918942b03c7842061e6c4265603b42dd9f3942ae882142cc0e48430e6dc842e4f5c2429960b942005490427ab3994210e68c4225cc86427ea6664270774a42fcf6394250a931427a111642226bce41de78d441963fc3425c07b44204ad9b42b72d9d42f9cb9f42d1f59c42bd9c9c4221488742c23a854240d87f4264c648426cb54a4264ce5642f4d92d429ef80d42accba741007f3b4154cabc42993ba44260959b422b7396421c5a3742f48a4a42397a2c429c51e14190161fc222ff73c16fe39dc0cbbd33c2e00058bffabb4bc283daf8c181095ac138a6f4c10000fa3800007a386881b1c15b5c03c24454f83f04aaa64170cd9141ca3cd641a618bc415d2c2042e1bf5542fd60054232552a42b6da20408ab1c14178bfa140f258b440c0e3ba3d66036e414efafa41aa6a3340158303424c05fe3fcbf3344231607a40a2e66440a045da4109637d425dbb6741f4002542b7c23141b018ff3d9b08fac10b2f6cc231a3c3c11e1a72c21ceed2c1b33887c1346393c0d2a38ac0c4c7b9416c71c34101e52d4208cce641b8fd5842397b14429dda1b42e4a2c841aab68d41000048b8000016b9a12f504214e69c422a9e8d42e6791241c41ed941b39a4a417a52144297102642dc4e2b41a152ca40086ac441748eb3404a6369413aac87c09cef18c1bb1805c2be0f4bc1a7bce6c1bc6701c26233f4c1b6b040c0909a26c2c2e040c290ca65c0aaa4b2c1bce85ac2df088fc2423808c2f7d5b5c1255fbcbfd0ad1cc1eef8eac10e2832c18df519c2df67f4c0accb37c26cf164c1f460a3c131000000")
 	},
 	{
 		id: "velvia",
 		label: "Fuji Velvia emulation",
-		params: Rn("3f259c42b92693425c7b83420e107d42f86e4f4252a94b4293c32042db870442269da341000048430000c8427ee97f42ceca7342e81e6b42c9eb3e425514254248600f42c0fc0242ea69e941022bcd414624994222cb8d42f57d8842d77587428cea6e421c546c42b2a668429eda5e42da4a5e42242f2f42f37a1542c0fd0d42d0e30842867bab414eeca34154c46941482b5f41d08646415e552c41c512a5423390964242c7914260c07e42ea6176429c79744286010e4273310b42d6a28541fa0a4a41ca2161c0af9206c045d4f4c07ec5c3c1633ccec0d57efac17e2981c1f8449ec112a734c00000000000000000ad5fd440cb8a9441e0fab740a649a941f85d6b41387b2541888d2e42853cc241c33ad0406843c4408eb22d41c016713d7fd79541da99953f7d70c241ba600142f0d0273fd25e0541ceda4e42456b944138a29d41f76448424a941c41d0cc1642a54ba0412c030c428342874106e0e54032bfbdbfab3a48c13fe059c1d141a0c1e655c1c1ac9c49c190d038c1e3c242c094c185c0217c5ac075074e410485174251beb941c0c422412bf53c4282ada0410571a64130a5d93f584cab3e000000000000000004d88f4229c6ba4053185a41e8d51f4268579f41302c503f87e59a410806fe4085f0cf40e67992c190b1ccc0e75c45c19ee3d1c16677a1c11b6e81c1461c06c26c192cc1ef3128c2378125c29272b0c142de69c2154e7bc120564cc2d4a807c2aa6f15c12e2e82c20fa010c200327cc1fe8a4dc1502e4cc0a6debec11a4609c230e38cc112a5c5c042f01dc2b4aa7ec1fd3986c15abf8dc0282aa242f202994250707d429aed7b42604a51424c8b4e42efac1f4276070e426420a441d3d84443567fae4219ce83425a567b4214286242a8554642f1421e42c3f10d427cab1c426af6f5416221ce416de0a14206bf9242de7e8842d21d9142668d7d42465c7e42acb57c428ada5e42f4516242eaf9514232971f42c7522042028e2b42747af9410c8aef4158809141603adb4150e2a7411e1815413287a7429d2d9a420bea9c429a418d428ea5864280877f42687f3142e5cb0f42d85b9f4160000d41c30fbec0b4246fc03f0f46c19b1c1ac2f36b08c1f2513cc2b239b4c196fda7c1123632c000409cb90010a4ba349c76416a78ea410249f3404dfd00427f41974148854d4140604c42c70edc413bf6064131cc684008178941bcb2653fa9edaf4160fe4d40b8121a4222fd2a420238c03fd436d8405e0577429e85bb41f7b899419b5469426c50c541f7e217425da58e41c99c1442ef1690417ac27e416b5e56c0a5d1a5c12405f6c12c5e1bc26ab106c2c5a59ec142693dc0f43a11c082d65140698887c0efab9c41c5de6842b0e8054221f29041eeab36420440f241673fc6410201b4404822063f00e0123b001a1a3ce60f8242e6631e41ef649b41813329425bfeb741fea0973ff9f8d0419a453f41362007412eee15c128293fc18667b0c12eb0acc14bb20fc213a7ebc1281c0dc29cd587c1f61739c2f7974cc2ac6c08c2003c8fc2389bb6c119b5a2c214a74ec266f4ecc05264b6c2107819c2f476a9c17398a8c05af39dc02d6e5cc16d31cec11095f4c1fe9e20c1bfbd76c2d3adc1c12fea7fc196bf11c131000000")
+		params: Vn("3f259c42b92693425c7b83420e107d42f86e4f4252a94b4293c32042db870442269da341000048430000c8427ee97f42ceca7342e81e6b42c9eb3e425514254248600f42c0fc0242ea69e941022bcd414624994222cb8d42f57d8842d77587428cea6e421c546c42b2a668429eda5e42da4a5e42242f2f42f37a1542c0fd0d42d0e30842867bab414eeca34154c46941482b5f41d08646415e552c41c512a5423390964242c7914260c07e42ea6176429c79744286010e4273310b42d6a28541fa0a4a41ca2161c0af9206c045d4f4c07ec5c3c1633ccec0d57efac17e2981c1f8449ec112a734c00000000000000000ad5fd440cb8a9441e0fab740a649a941f85d6b41387b2541888d2e42853cc241c33ad0406843c4408eb22d41c016713d7fd79541da99953f7d70c241ba600142f0d0273fd25e0541ceda4e42456b944138a29d41f76448424a941c41d0cc1642a54ba0412c030c428342874106e0e54032bfbdbfab3a48c13fe059c1d141a0c1e655c1c1ac9c49c190d038c1e3c242c094c185c0217c5ac075074e410485174251beb941c0c422412bf53c4282ada0410571a64130a5d93f584cab3e000000000000000004d88f4229c6ba4053185a41e8d51f4268579f41302c503f87e59a410806fe4085f0cf40e67992c190b1ccc0e75c45c19ee3d1c16677a1c11b6e81c1461c06c26c192cc1ef3128c2378125c29272b0c142de69c2154e7bc120564cc2d4a807c2aa6f15c12e2e82c20fa010c200327cc1fe8a4dc1502e4cc0a6debec11a4609c230e38cc112a5c5c042f01dc2b4aa7ec1fd3986c15abf8dc0282aa242f202994250707d429aed7b42604a51424c8b4e42efac1f4276070e426420a441d3d84443567fae4219ce83425a567b4214286242a8554642f1421e42c3f10d427cab1c426af6f5416221ce416de0a14206bf9242de7e8842d21d9142668d7d42465c7e42acb57c428ada5e42f4516242eaf9514232971f42c7522042028e2b42747af9410c8aef4158809141603adb4150e2a7411e1815413287a7429d2d9a420bea9c429a418d428ea5864280877f42687f3142e5cb0f42d85b9f4160000d41c30fbec0b4246fc03f0f46c19b1c1ac2f36b08c1f2513cc2b239b4c196fda7c1123632c000409cb90010a4ba349c76416a78ea410249f3404dfd00427f41974148854d4140604c42c70edc413bf6064131cc684008178941bcb2653fa9edaf4160fe4d40b8121a4222fd2a420238c03fd436d8405e0577429e85bb41f7b899419b5469426c50c541f7e217425da58e41c99c1442ef1690417ac27e416b5e56c0a5d1a5c12405f6c12c5e1bc26ab106c2c5a59ec142693dc0f43a11c082d65140698887c0efab9c41c5de6842b0e8054221f29041eeab36420440f241673fc6410201b4404822063f00e0123b001a1a3ce60f8242e6631e41ef649b41813329425bfeb741fea0973ff9f8d0419a453f41362007412eee15c128293fc18667b0c12eb0acc14bb20fc213a7ebc1281c0dc29cd587c1f61739c2f7974cc2ac6c08c2003c8fc2389bb6c119b5a2c214a74ec266f4ecc05264b6c2107819c2f476a9c17398a8c05af39dc02d6e5cc16d31cec11095f4c1fe9e20c1bfbd76c2d3adc1c12fea7fc196bf11c131000000")
 	}
-], Bn = null;
-function Vn() {
-	Bn = U.stores.create((e) => ({
+], Un = null;
+function Wn() {
+	Un = U.stores.create((e) => ({
 		patch: 0,
 		absolute: !1,
 		picking: !1,
@@ -3786,37 +3790,24 @@ function Vn() {
 	}));
 }
 function X() {
-	if (!Bn) throw Error("[colour-look-up-table] store() called before activate()");
-	return Bn;
+	if (!Un) throw Error("[colour-look-up-table] store() called before activate()");
+	return Un;
 }
 //#endregion
 //#region src/Panel.tsx
-var Hn = "linear-gradient(to right, rgb(0, 255, 51), rgb(255, 255, 255), rgb(255, 0, 51))", Un = "linear-gradient(to right, rgb(0, 0, 255), rgb(255, 255, 255), rgb(255, 255, 0))", Wn = [{
+var Gn = "linear-gradient(to right, rgb(0, 255, 51), rgb(255, 255, 255), rgb(255, 0, 51))", Kn = "linear-gradient(to right, rgb(0, 0, 255), rgb(255, 255, 255), rgb(255, 255, 0))", qn = [{
 	value: "relative",
 	label: "Relative"
 }, {
 	value: "absolute",
 	label: "Absolute"
-}], Gn = [{
-	value: "lab",
-	label: "CIE Lab"
-}, {
-	value: "xyz",
-	label: "CIE XYZ"
-}], Kn = [
-	{
-		value: "white",
-		label: "White patch"
-	},
-	{
-		value: "grey",
-		label: "Middle grey"
-	},
-	{
-		value: "none",
-		label: "None"
-	}
-], qn = {
+}], Jn = lt.map((e, t) => ({
+	value: e,
+	label: dt[t]
+})), Yn = ut.map((e, t) => ({
+	value: e,
+	label: pt[t]
+})), Xn = {
 	"very good": "very good",
 	good: "good",
 	passable: "passable",
@@ -3841,16 +3832,16 @@ var Hn = "linear-gradient(to right, rgb(0, 255, 51), rgb(255, 255, 255), rgb(255
 	reuse: "Apply the last calibration accepted, on any photo.",
 	measure: "Measure the chart in the photo, and preview the result.",
 	accept: "Accept the measured colours and fill the patches."
-}, Jn = .1, Yn = .5, Xn = (e) => Math.round(e * 10) / 10 || 0, Zn = (e, t) => e === t ? e : Xn(e), Qn = (e) => Math.min(100, Math.max(0, Math.round(e / Yn) * Yn)), $n = .01, er = (e) => Math.min(1, Math.max(0, Math.round(e * 100) / 100)), tr = 0, nr = null;
-function rr() {
-	nr !== null && clearTimeout(nr), nr = null, tr = 0;
+}, Zn = .1, Qn = .5, $n = (e) => Math.round(e * 10) / 10 || 0, er = (e, t) => e === t ? e : $n(e), tr = (e) => Math.min(100, Math.max(0, Math.round(e / Qn) * Qn)), nr = .01, rr = (e) => Math.min(1, Math.max(0, Math.round(e * 100) / 100)), ir = 0, ar = null;
+function or() {
+	ar !== null && clearTimeout(ar), ar = null, ir = 0;
 }
-function ir() {
-	nr !== null && clearTimeout(nr), nr = setTimeout(() => {
-		nr = null, !(tr > 0) && (X().getState().setPicking(!1), q().getState().open && (Ut(!1), rn()));
+function sr() {
+	ar !== null && clearTimeout(ar), ar = setTimeout(() => {
+		ar = null, !(ir > 0) && (X().getState().setPicking(!1), q().getState().open && (Kt(!1), sn()));
 	}, 0);
 }
-function ar({ label: e, title: t, checked: n, onChange: r }) {
+function cr({ label: e, title: t, checked: n, onChange: r }) {
 	let { Row: i, Text: a, Toggle: o } = U.ui;
 	return /* @__PURE__ */ H.createElement("label", { style: { display: "block" } }, /* @__PURE__ */ H.createElement(i, {
 		gap: 8,
@@ -3863,7 +3854,7 @@ function ar({ label: e, title: t, checked: n, onChange: r }) {
 		onChange: r
 	})));
 }
-function or({ onAccept: e, onReuse: t }) {
+function lr({ onAccept: e, onReuse: t }) {
 	let { Slider: r } = U.components, { Button: i, Field: a, Row: o, Select: s, Stack: c, Text: l } = U.ui, u = q()((e) => e), d = u.accuracy?.summary;
 	return /* @__PURE__ */ H.createElement(c, { gap: 6 }, /* @__PURE__ */ H.createElement(a, { label: "Chart" }, /* @__PURE__ */ H.createElement(s, {
 		ariaLabel: "Chart",
@@ -3873,30 +3864,30 @@ function or({ onAccept: e, onReuse: t }) {
 			value: String(t),
 			label: e.name
 		})),
-		onChange: (e) => Wt(Number(e))
+		onChange: (e) => qt(Number(e))
 	})), /* @__PURE__ */ H.createElement(r, {
 		label: "Patch scale",
 		title: Z.safety,
-		value: er(u.safety),
+		value: rr(u.safety),
 		min: 0,
 		max: 1,
-		step: $n,
+		step: nr,
 		defaultValue: .5,
-		onChange: (e) => Gt(er(e))
-	}), /* @__PURE__ */ H.createElement(ar, {
+		onChange: (e) => Jt(rr(e))
+	}), /* @__PURE__ */ H.createElement(cr, {
 		label: "Measure as target",
 		title: Z.asTarget,
 		checked: u.asTarget,
-		onChange: Kt
-	}), /* @__PURE__ */ H.createElement(ar, {
+		onChange: Yt
+	}), /* @__PURE__ */ H.createElement(cr, {
 		label: "Measure only the colours, not the luminance",
 		title: Z.coloursOnly,
 		checked: u.coloursOnly,
-		onChange: qt
+		onChange: Xt
 	}), d ? /* @__PURE__ */ H.createElement(a, {
 		label: "Source accuracy",
 		title: Z.accuracy
-	}, /* @__PURE__ */ H.createElement(c, { gap: 2 }, /* @__PURE__ */ H.createElement(l, { selectable: !0 }, qn[d.rating]), /* @__PURE__ */ H.createElement(l, {
+	}, /* @__PURE__ */ H.createElement(c, { gap: 2 }, /* @__PURE__ */ H.createElement(l, { selectable: !0 }, Xn[d.rating]), /* @__PURE__ */ H.createElement(l, {
 		selectable: !0,
 		tone: "secondary"
 	}, `Input ΔE: avg. ${d.avg.toFixed(2)}; max. ${d.max.toFixed(2)} (patch ${d.worst + 1})`))) : null, /* @__PURE__ */ H.createElement(o, {
@@ -3910,7 +3901,7 @@ function or({ onAccept: e, onReuse: t }) {
 	}, "Reuse last calibration"), /* @__PURE__ */ H.createElement(o, { gap: 6 }, /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
 		title: Z.measure,
-		onClick: () => void Xt()
+		onClick: () => void $t()
 	}, "Measure"), /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
 		title: Z.accept,
@@ -3918,13 +3909,13 @@ function or({ onAccept: e, onReuse: t }) {
 		onClick: e
 	}, "Accept"))));
 }
-function sr() {
-	let { useEffect: e, useRef: t } = H, { Slider: n, PickerIcon: r } = U.components, { Button: i, Field: a, Row: o, Section: s, Select: c, Stack: l, Toggle: u } = U.ui, d = U.develop.useParamScope(), f = X()((e) => e.patch), p = X()((e) => e.absolute), m = X()((e) => e.picking), h = X()((e) => e.picked), g = q()((e) => e), _ = U.develop.usePickDragHeld(), v = U.develop.useCanvasToolHeld(), y = d.maskId !== null, b = _t(d.getParams()), x = !y && Bt(b, g) || b, S = () => _t(d.getParams()), C = (e) => {
+function ur() {
+	let { useEffect: e, useRef: t } = H, { Slider: n, PickerIcon: r } = U.components, { Button: i, Field: a, Row: o, Section: s, Select: c, Stack: l, Toggle: u } = U.ui, d = U.develop.useParamScope(), f = X()((e) => e.patch), p = X()((e) => e.absolute), m = X()((e) => e.picking), h = X()((e) => e.picked), g = q()((e) => e), _ = U.develop.usePickDragHeld(), v = U.develop.useCanvasToolHeld(), y = d.maskId !== null, b = bt(d.getParams()), x = !y && Ut(b, g) || b, S = () => bt(d.getParams()), C = (e) => {
 		Y(), d.setParams(G(e));
-	}, w = (e) => d.commit(`Colour Look Up Table ${e}`), ee = t(null), te = !y && g.open;
+	}, w = (e, t) => d.commit(`Colour Look Up Table ${e}`, t ? { detail: t } : void 0), ee = () => ft(S().patches.length), te = t(null), ne = !y && g.open;
 	e(() => {
-		if (!y) return tr++, () => {
-			tr--, ir();
+		if (!y) return ir++, () => {
+			ir--, sr();
 		};
 	}, [y]), e(() => {
 		!y && m && !_ && X().getState().setPicking(!1);
@@ -3933,30 +3924,30 @@ function sr() {
 		m,
 		_
 	]), e(() => {
-		!y && g.open && !v && Ut(!1);
+		!y && g.open && !v && Kt(!1);
 	}, [
 		y,
 		g.open,
 		v
 	]);
-	let ne = (e) => {
-		Ut(e), e ? nn() : rn();
-	}, re = x.patches.length, T = Math.min(f, re - 1), E = T >= 0 ? gn(x, T, p) : null, D = T >= 0 ? x.patches[T].source : null, O = p && D ? Math.hypot(D[1], D[2]) : 0, k = (e, t, r, i, a, o, s) => /* @__PURE__ */ H.createElement(n, {
+	let re = (e) => {
+		Kt(e), e ? on() : sn();
+	}, T = x.patches.length, E = Math.min(f, T - 1), D = E >= 0 ? yn(x, E, p) : null, O = E >= 0 ? x.patches[E].source : null, k = p && O ? Math.hypot(O[1], O[2]) : 0, A = (e, t, r, i, a, o, s) => /* @__PURE__ */ H.createElement(n, {
 		label: e,
 		title: t,
-		value: Xn(r),
+		value: $n(r),
 		min: i.min,
 		max: i.max,
-		step: Jn,
+		step: Zn,
 		defaultValue: a,
 		trackBackground: s,
-		onChange: (e) => C(o(S(), T, Zn(e, a), p)),
-		onCommit: () => w(e.toLowerCase())
-	}), A = (e, t) => {
+		onChange: (e) => C(o(S(), E, er(e, a), p)),
+		onCommit: () => w(e.toLowerCase(), `Patch ${E + 1}`)
+	}), j = (e, t, n) => {
 		C({
 			...S(),
 			...e
-		}), w(t);
+		}), w(t, n);
 	};
 	return /* @__PURE__ */ H.createElement(l, {
 		gap: 6,
@@ -3965,24 +3956,24 @@ function sr() {
 		ariaLabel: "Colour Look Up Table preset",
 		value: "",
 		placeholder: "Presets",
-		options: zn.map((e) => ({
+		options: Hn.map((e) => ({
 			value: e.id,
 			label: e.label
 		})),
 		onChange: (e) => {
-			let t = zn.find((t) => t.id === e);
-			t && (Y(), d.setParams(G(t.params)), w(`preset: ${t.label}`));
+			let t = Hn.find((t) => t.id === e);
+			t && (Y(), d.setParams(G(t.params)), w("preset", `${t.label} · ${ee()}`));
 		}
-	}), /* @__PURE__ */ H.createElement(Nn, {
+	}), /* @__PURE__ */ H.createElement(In, {
 		params: x,
 		edits: b,
-		selected: T,
+		selected: E,
 		picked: y ? null : h,
 		onSelect: (e) => X().getState().setPatch(e),
 		onEdit: (e, t) => {
-			C(e), w(t);
+			C(e), w(t, ee());
 		}
-	}), E && D ? /* @__PURE__ */ H.createElement(H.Fragment, null, /* @__PURE__ */ H.createElement(o, {
+	}), D && O ? /* @__PURE__ */ H.createElement(H.Fragment, null, /* @__PURE__ */ H.createElement(o, {
 		gap: 6,
 		align: "stretch"
 	}, /* @__PURE__ */ H.createElement("div", { style: {
@@ -3992,7 +3983,7 @@ function sr() {
 	} }, /* @__PURE__ */ H.createElement(c, {
 		ariaLabel: "Patch",
 		title: Z.patch,
-		value: String(T),
+		value: String(E),
 		options: x.patches.map((e, t) => ({
 			value: String(t),
 			label: `Patch ${t + 1}`
@@ -4005,89 +3996,89 @@ function sr() {
 		"aria-label": "Pick a colour",
 		"aria-pressed": m,
 		onClick: () => X().getState().setPicking(!m)
-	}, /* @__PURE__ */ H.createElement(r, { size: 12 }))), /* @__PURE__ */ H.createElement(l, { gap: 2 }, k("Lightness", Z.L, E.L, un.L, p ? D[0] : 0, vn), k("Tint", Z.a, E.a, un.ab, p ? D[1] : 0, yn, Hn), k("Blue-yellow", Z.b, E.b, un.ab, p ? D[2] : 0, bn, Un), /* @__PURE__ */ H.createElement(n, {
+	}, /* @__PURE__ */ H.createElement(r, { size: 12 }))), /* @__PURE__ */ H.createElement(l, { gap: 2 }, A("Lightness", Z.L, D.L, pn.L, p ? O[0] : 0, xn), A("Tint", Z.a, D.a, pn.ab, p ? O[1] : 0, Sn, Gn), A("Blue-yellow", Z.b, D.b, pn.ab, p ? O[2] : 0, Cn, Kn), /* @__PURE__ */ H.createElement(n, {
 		label: "Saturation",
 		title: Z.C,
-		value: Xn(E.C),
-		min: un.C.min,
-		max: un.C.max,
-		step: Jn,
-		defaultValue: O,
+		value: $n(D.C),
+		min: pn.C.min,
+		max: pn.C.max,
+		step: Zn,
+		defaultValue: k,
 		onChange: (e) => {
-			ee.current ??= S(), C(xn(ee.current, T, Zn(e, O), p));
+			te.current ??= S(), C(wn(te.current, E, er(e, k), p));
 		},
 		onCommit: () => {
-			ee.current = null, w("saturation");
+			te.current = null, w("saturation");
 		}
 	})), /* @__PURE__ */ H.createElement(a, { label: "Target colour" }, /* @__PURE__ */ H.createElement(c, {
 		ariaLabel: "Target colour",
 		title: Z.target,
 		value: p ? "absolute" : "relative",
-		options: Wn,
+		options: qn,
 		onChange: (e) => X().getState().setAbsolute(e === "absolute")
 	}))) : null, /* @__PURE__ */ H.createElement(a, { label: "Colour space" }, /* @__PURE__ */ H.createElement(c, {
 		ariaLabel: "Colour space",
 		title: Z.colourSpace,
 		value: b.colourSpace,
-		options: Gn,
-		onChange: (e) => A({ colourSpace: e }, "colour space")
+		options: Jn,
+		onChange: (e) => j({ colourSpace: e }, "colour space", Jn.find((t) => t.value === e)?.label ?? e)
 	})), b.colourSpace === "xyz" ? /* @__PURE__ */ H.createElement(a, { label: "Exposure reference" }, /* @__PURE__ */ H.createElement(c, {
 		ariaLabel: "Exposure reference",
 		title: Z.anchor,
 		value: b.anchor,
-		options: Kn,
-		onChange: (e) => A({ anchor: e }, "exposure reference")
+		options: Yn,
+		onChange: (e) => j({ anchor: e }, "exposure reference", Yn.find((t) => t.value === e)?.label ?? e)
 	})) : null, /* @__PURE__ */ H.createElement(n, {
 		label: "Smoothness",
 		title: Z.smoothness,
-		value: Qn(100 * b.smoothness),
+		value: tr(100 * b.smoothness),
 		min: 0,
 		max: 100,
-		step: Yn,
+		step: Qn,
 		defaultValue: 0,
 		onChange: (e) => C({
 			...S(),
-			smoothness: Qn(e) / 100
+			smoothness: tr(e) / 100
 		}),
-		onCommit: () => w("smoothness")
+		onCommit: () => w("smoothness", `${tr(100 * S().smoothness)}`)
 	}), y ? null : /* @__PURE__ */ H.createElement(s, {
 		title: "Calibrate with a colour chart",
 		titleTip: Z.calibrate,
 		right: /* @__PURE__ */ H.createElement(u, {
 			ariaLabel: "Calibrate with a colour chart",
 			title: Z.calibrate,
-			checked: te,
-			onChange: ne
+			checked: ne,
+			onChange: re
 		})
-	}, te ? /* @__PURE__ */ H.createElement(or, {
-		onAccept: () => Zt(d),
-		onReuse: () => Qt(d)
+	}, ne ? /* @__PURE__ */ H.createElement(lr, {
+		onAccept: () => en(d),
+		onReuse: () => tn(d)
 	}) : null));
 }
 //#endregion
 //#region src/picker.ts
-async function cr(e) {
-	let t = await St({
+async function dr(e) {
+	let t = await Tt({
 		maxEdge: Infinity,
-		space: bt
-	}), n = t ? Ct(t, e) : null;
-	return n ? wt(n) : null;
+		space: Ct
+	}), n = t ? Et(t, e) : null;
+	return n ? Dt(n) : null;
 }
-async function lr(e) {
+async function fr(e) {
 	try {
-		let t = U.stores.useDevelopStore.getState(), n = await cr(e), r = X().getState(), i = U.stores.useDevelopStore.getState();
+		let t = U.stores.useDevelopStore.getState(), n = await dr(e), r = X().getState(), i = U.stores.useDevelopStore.getState();
 		if (!n || !r.picking || i.photoId !== t.photoId) return;
 		r.setPicked(n);
-		let a = Dn(_t(i.paramBag), n);
+		let a = An(bt(i.paramBag), n);
 		a !== null && r.setPatch(a);
 	} catch (e) {
 		console.warn("[colour-look-up-table] pick failed:", e);
 	}
 }
-var ur = { onPress: (e) => void lr(e) };
-function dr() {
+var pr = { onPress: (e) => void fr(e) };
+function mr() {
 	return X().subscribe((e, t) => {
-		e.picking !== t.picking && U.develop.setPickDrag(e.picking ? ur : null);
+		e.picking !== t.picking && U.develop.setPickDrag(e.picking ? pr : null);
 	});
 }
 //#endregion
@@ -4096,7 +4087,7 @@ function Q(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toExponential(9) : t.includes(".") ? t : `${t}.0`;
 }
-function fr(e) {
+function hr(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -4109,7 +4100,7 @@ function fr(e) {
 		8
 	].map((t) => Q(e[t])).join(", ")})`;
 }
-var pr = "12", mr = String(st / 3), $ = {
+var gr = "12", _r = String(st / 3), $ = {
 	epsilon: Q(L.epsilon),
 	kappa: Q(L.kappa),
 	cbrtEpsilon: Q(L.cbrtEpsilon),
@@ -4118,19 +4109,19 @@ var pr = "12", mr = String(st / 3), $ = {
 	a: Q(L.a),
 	L: Q(L.L),
 	b: Q(L.b)
-}, hr = {
+}, vr = {
 	scale: Q(A.scale),
 	bias: Q(A.bias),
 	a: Q(A.a),
 	b: Q(A.b),
 	c: Q(A.c)
-}, gr = `
+}, yr = `
 highp vec3 csXyzFromRgb(highp vec3 rgb) {
-  const mat3 toXyz = ${fr(Ie)};
+  const mat3 toXyz = ${hr(Ie)};
   return toXyz * rgb;
 }
 highp vec3 csRgbFromXyz(highp vec3 xyz) {
-  const mat3 toRgb = ${fr(Le)};
+  const mat3 toRgb = ${hr(Le)};
   return toRgb * xyz;
 }
 
@@ -4160,8 +4151,8 @@ highp vec3 csXyzFromLab(highp vec3 lab) {
 highp float csFastLog2(highp float x) {
   highp uint bits = floatBitsToUint(x);
   highp float mx = uintBitsToFloat((bits & 0x007FFFFFu) | 0x3F000000u);
-  highp float y = float(bits) * ${hr.scale};
-  return y - ${hr.bias} - ${hr.a} * mx - ${hr.b} / (${hr.c} + mx);
+  highp float y = float(bits) * ${vr.scale};
+  return y - ${vr.bias} - ${vr.a} * mx - ${vr.b} / (${vr.c} + mx);
 }
 
 // One output channel's affine part: the constant, then the L, a and b terms,
@@ -4184,23 +4175,23 @@ void csAddPair(inout highp vec3 acc, highp vec3 x, highp vec4 r0, highp vec4 r1,
   acc += vec3(r0.w, r1.xy) * csKernel(x, r0.xyz);
   acc += r2.yzw * csKernel(x, vec3(r1.zw, r2.x));
 }
-`, _r = `
+`, br = `
 {
   if (active != 0) {
     highp vec3 csIn = csLabFromXyz(csXyzFromRgb(lin) * scale.x);
     highp vec3 csOut = vec3(csAffine(affine[0], csIn), csAffine(affine[1], csIn), csAffine(affine[2], csIn));
-    for (int csP = 0; csP < ${pr}; csP++) {
+    for (int csP = 0; csP < ${gr}; csP++) {
       if (2 * csP >= count) break;
       csAddPair(csOut, csIn, spline[3 * csP], spline[3 * csP + 1], spline[3 * csP + 2]);
     }
-    for (int csQ = 0; csQ < ${mr}; csQ++) {
+    for (int csQ = 0; csQ < ${_r}; csQ++) {
       if (24 + 2 * csQ >= count) break;
       csAddPair(csOut, csIn, splineHigh[3 * csQ], splineHigh[3 * csQ + 1], splineHigh[3 * csQ + 2]);
     }
     lin = csRgbFromXyz(csXyzFromLab(csOut) * scale.y);
   }
 }
-`, vr = {
+`, xr = {
 	active: {
 		glslType: "int",
 		range: {
@@ -4217,22 +4208,22 @@ void csAddPair(inout highp vec3 acc, highp vec3 x, highp vec4 r0, highp vec4 r1,
 			step: 1
 		}
 	}
-}, yr = {
+}, Sr = {
 	active: "active",
 	count: "patches",
 	spline: "patches 1 to 24 and their weights",
 	splineHigh: "patches 25 to 49 and their weights",
 	affine: "mapping base",
 	scale: "exposure scales"
-}, br = {
+}, Cr = {
 	spline: 36,
 	splineHigh: st,
 	affine: 3
 };
-function xr() {
+function wr() {
 	let e = G(E);
 	return it.map((t) => {
-		let n = e[W(t)], r = yr[t], i = vr[t];
+		let n = e[W(t)], r = Sr[t], i = xr[t];
 		if (i) return {
 			key: t,
 			glslType: i.glslType,
@@ -4240,7 +4231,7 @@ function xr() {
 			label: r,
 			range: i.range
 		};
-		let a = br[t];
+		let a = Cr[t];
 		return a === void 0 ? {
 			key: t,
 			glslType: "vec4",
@@ -4255,7 +4246,50 @@ function xr() {
 		};
 	});
 }
-function Sr() {
+function Tr() {
+	let e = G(E);
+	return at.map((t) => {
+		let n = e[W(t)];
+		return t === "colourSpace" ? {
+			key: t,
+			glslType: "int",
+			default: n,
+			range: {
+				min: 0,
+				max: 1,
+				step: 1
+			},
+			label: "colour space",
+			display: { options: [...dt] }
+		} : t === "anchor" ? {
+			key: t,
+			glslType: "int",
+			default: n,
+			range: {
+				min: 0,
+				max: 2,
+				step: 1
+			},
+			label: "exposure reference",
+			display: { options: [...pt] }
+		} : t === "smoothness" ? {
+			key: t,
+			glslType: "float",
+			default: n,
+			range: {
+				min: 0,
+				max: 1,
+				step: .005
+			},
+			label: "smoothness",
+			display: {
+				scale: 100,
+				decimals: 1
+			}
+		} : t;
+	});
+}
+function Er() {
 	return {
 		id: rt,
 		name: "Colour Look Up Table",
@@ -4265,10 +4299,10 @@ function Sr() {
 			encoding: "linear",
 			primaries: "rec709"
 		},
-		glsl: _r,
-		helpers: gr,
-		uniforms: xr(),
-		dataKeys: [...at],
+		glsl: br,
+		helpers: yr,
+		uniforms: wr(),
+		dataKeys: Tr(),
 		presetScope: "global",
 		mask: { maskable: !0 },
 		dormantWhen: { active: 0 }
@@ -4276,42 +4310,42 @@ function Sr() {
 }
 //#endregion
 //#region src/index.tsx
-var Cr = `${nt}.panel`, wr = null, Tr = null;
-function Er() {
+var Dr = `${nt}.panel`, Or = null, kr = null;
+function Ar() {
 	Y();
 	let e = U.stores.useDevelopStore.getState();
-	e.setDynParams(vt()), e.commitEdit("Colour Look Up Table reset");
+	e.setDynParams(xt()), e.commitEdit("Colour Look Up Table reset", { detail: "All settings" });
 }
-function Dr(e) {
-	tt(e), Vn(), It(), wr = e, Tr = dr(), e.registerProcessingStage(Sr()), e.registerPanel({
-		id: Cr,
+function jr(e) {
+	tt(e), Wn(), zt(), Or = e, kr = mr(), e.registerProcessingStage(Er()), e.registerPanel({
+		id: Dr,
 		title: "Colour Look Up Table",
-		component: sr,
+		component: ur,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Er,
+		onReset: Ar,
 		mask: {
-			component: sr,
+			component: ur,
 			owns: ot.map(W)
 		}
 	});
 }
-function Or() {
-	let e = wr;
+function Mr() {
+	let e = Or;
 	if (e) {
-		wr = null;
+		Or = null;
 		try {
-			rr(), X().getState().setPicking(!1), Tr?.(), Tr = null, e.develop.setPickDrag(null), q().getState().open && e.develop.setCanvasTool(null), Lt(), e.unregisterProcessingStage(rt);
+			or(), X().getState().setPicking(!1), kr?.(), kr = null, e.develop.setPickDrag(null), q().getState().open && e.develop.setCanvasTool(null), Bt(), e.unregisterProcessingStage(rt);
 		} catch (e) {
 			console.warn("[colour-look-up-table] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { Cr as PANEL_ID, Dr as activate, Or as deactivate };
+export { Dr as PANEL_ID, jr as activate, Mr as deactivate };
 
 //# sourceMappingURL=index.js.map
