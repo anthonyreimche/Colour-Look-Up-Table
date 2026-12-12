@@ -52,7 +52,7 @@ const COLOUR_SPACE_OPTIONS = COLOUR_SPACES.map((value, i): { value: ColourSpace;
 
 const ANCHOR_OPTIONS = ANCHORS.map((value, i): { value: Anchor; label: string } => ({ value, label: ANCHOR_LABELS[i] }));
 
-const RATING_LABEL = { "very good": "very good", good: "good", passable: "passable", bad: "bad" } as const;
+export const RATING_LABEL = { "very good": "very good", good: "good", passable: "passable", bad: "bad" } as const;
 
 const TIPS = {
   patch: "The patch to edit. With the picker on, click the photo to select the patch nearest that colour.",
@@ -149,22 +149,23 @@ function ToggleRow({ label, title, checked, onChange }: { label: string; title: 
 function Calibration({ onAccept, onReuse }: { onAccept(): void; onReuse(): void }) {
   const { Slider } = api.components;
   const { Button, Field, Row, Select, Stack, Text } = api.ui;
+  const t = api.i18n.useT();
   const state = calibration()((s) => s);
   const accuracy = state.accuracy?.summary;
   return (
     <Stack gap={6}>
-      <Field label="Chart">
+      <Field label={t("Chart")}>
         <Select
-          ariaLabel="Chart"
-          title={TIPS.chart}
+          ariaLabel={t("Chart")}
+          title={t(TIPS.chart)}
           value={String(state.chart)}
-          options={CHARTS.map((c, i) => ({ value: String(i), label: c.name }))}
+          options={CHARTS.map((c, i) => ({ value: String(i), label: t(c.name) }))}
           onChange={(v) => setChart(Number(v))}
         />
       </Field>
       <Slider
-        label="Patch scale"
-        title={TIPS.safety}
+        label={t("Patch scale")}
+        title={t(TIPS.safety)}
         value={patchScale(state.safety)}
         min={0}
         max={1}
@@ -172,19 +173,23 @@ function Calibration({ onAccept, onReuse }: { onAccept(): void; onReuse(): void 
         defaultValue={0.5}
         onChange={(v) => setSafety(patchScale(v))}
       />
-      <ToggleRow label="Measure as target" title={TIPS.asTarget} checked={state.asTarget} onChange={setAsTarget} />
+      <ToggleRow label={t("Measure as target")} title={t(TIPS.asTarget)} checked={state.asTarget} onChange={setAsTarget} />
       <ToggleRow
-        label="Measure only the colours, not the luminance"
-        title={TIPS.coloursOnly}
+        label={t("Measure only the colours, not the luminance")}
+        title={t(TIPS.coloursOnly)}
         checked={state.coloursOnly}
         onChange={setColoursOnly}
       />
       {accuracy ? (
-        <Field label="Source accuracy" title={TIPS.accuracy}>
+        <Field label={t("Source accuracy")} title={t(TIPS.accuracy)}>
           <Stack gap={2}>
-            <Text selectable>{RATING_LABEL[accuracy.rating]}</Text>
+            <Text selectable>{t(RATING_LABEL[accuracy.rating])}</Text>
             <Text selectable tone="secondary">
-              {`Input ΔE: avg. ${accuracy.avg.toFixed(2)}; max. ${accuracy.max.toFixed(2)} (patch ${accuracy.worst + 1})`}
+              {t("Input ΔE: avg. {avg}; max. {max} (patch {patch})", {
+                avg: accuracy.avg.toFixed(2),
+                max: accuracy.max.toFixed(2),
+                patch: accuracy.worst + 1,
+              })}
             </Text>
           </Stack>
         </Field>
@@ -192,15 +197,15 @@ function Calibration({ onAccept, onReuse }: { onAccept(): void; onReuse(): void 
       {/* Measure and Accept wrap as one, so a narrow dock never leaves Accept
           alone on a line. */}
       <Row gap={6} justify="end" wrap>
-        <Button size="sm" title={TIPS.reuse} onClick={onReuse}>
-          Reuse last calibration
+        <Button size="sm" title={t(TIPS.reuse)} onClick={onReuse}>
+          {t("Reuse last calibration")}
         </Button>
         <Row gap={6}>
-          <Button size="sm" title={TIPS.measure} onClick={() => void measure()}>
-            Measure
+          <Button size="sm" title={t(TIPS.measure)} onClick={() => void measure()}>
+            {t("Measure")}
           </Button>
-          <Button size="sm" title={TIPS.accept} disabled={state.pending === null} onClick={onAccept}>
-            Accept
+          <Button size="sm" title={t(TIPS.accept)} disabled={state.pending === null} onClick={onAccept}>
+            {t("Accept")}
           </Button>
         </Row>
       </Row>
@@ -213,6 +218,7 @@ export function ColourLutPanel() {
   const { Slider, PickerIcon } = api.components;
   const { Button, Field, Row, Section, Select, Stack, Toggle } = api.ui;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const selected = store()((s) => s.patch);
   const absolute = store()((s) => s.absolute);
   const picking = store()((s) => s.picking);
@@ -266,8 +272,8 @@ export function ColourLutPanel() {
 
   const slider = (label: string, tip: string, value: number, range: { min: number; max: number }, reset: number, edit: Edit, track?: string) => (
     <Slider
-      label={label}
-      title={tip}
+      label={t(label)}
+      title={t(tip)}
       value={snap(value)}
       min={range.min}
       max={range.max}
@@ -275,6 +281,7 @@ export function ColourLutPanel() {
       defaultValue={reset}
       trackBackground={track}
       onChange={(v) => apply(edit(live(), k, stored(v, reset), absolute))}
+      // Undo's step names are stored with the edit, so they stay English.
       onCommit={() => commit(label.toLowerCase(), `Patch ${k + 1}`)}
     />
   );
@@ -288,10 +295,10 @@ export function ColourLutPanel() {
     // A mask's copy sits in the mask card, which insets its body already.
     <Stack gap={6} style={inMask ? undefined : { padding: 12 }}>
       <Select
-        ariaLabel="Colour Look Up Table preset"
+        ariaLabel={t("Colour Look Up Table preset")}
         value=""
-        placeholder="Presets"
-        options={PRESETS.map((pr) => ({ value: pr.id, label: pr.label }))}
+        placeholder={t("Presets")}
+        options={PRESETS.map((pr) => ({ value: pr.id, label: t(pr.label) }))}
         onChange={(id) => {
           const preset = PRESETS.find((pr) => pr.id === id);
           if (!preset) return;
@@ -318,10 +325,10 @@ export function ColourLutPanel() {
                 row taller than the selector, and the picker stretched to it. */}
             <div style={{ flex: 1, display: "flex", minWidth: 0 }}>
               <Select
-                ariaLabel="Patch"
-                title={TIPS.patch}
+                ariaLabel={t("Patch")}
+                title={t(TIPS.patch)}
                 value={String(k)}
-                options={p.patches.map((_, i) => ({ value: String(i), label: `Patch ${i + 1}` }))}
+                options={p.patches.map((_, i) => ({ value: String(i), label: t("Patch {number}", { number: i + 1 }) }))}
                 onChange={(v) => store().getState().setPatch(Number(v))}
               />
             </div>
@@ -329,8 +336,8 @@ export function ColourLutPanel() {
               <Button
                 size="sm"
                 active={picking}
-                title={TIPS.picker}
-                aria-label="Pick a colour"
+                title={t(TIPS.picker)}
+                aria-label={t("Pick a colour")}
                 aria-pressed={picking}
                 onClick={() => store().getState().setPicking(!picking)}
               >
@@ -343,8 +350,8 @@ export function ColourLutPanel() {
             {slider("Tint", TIPS.a, values.a, RANGES.ab, absolute ? source[1] : 0, setGreenMagenta, A_TRACK)}
             {slider("Blue-yellow", TIPS.b, values.b, RANGES.ab, absolute ? source[2] : 0, setBlueYellow, B_TRACK)}
             <Slider
-              label="Saturation"
-              title={TIPS.C}
+              label={t("Saturation")}
+              title={t(TIPS.C)}
               value={snap(values.C)}
               min={RANGES.C.min}
               max={RANGES.C.max}
@@ -360,40 +367,40 @@ export function ColourLutPanel() {
               }}
             />
           </Stack>
-          <Field label="Target colour">
+          <Field label={t("Target colour")}>
             <Select
-              ariaLabel="Target colour"
-              title={TIPS.target}
+              ariaLabel={t("Target colour")}
+              title={t(TIPS.target)}
               value={absolute ? "absolute" : "relative"}
-              options={TARGET_OPTIONS}
+              options={TARGET_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
               onChange={(v) => store().getState().setAbsolute(v === "absolute")}
             />
           </Field>
         </>
       ) : null}
-      <Field label="Colour space">
+      <Field label={t("Colour space")}>
         <Select
-          ariaLabel="Colour space"
-          title={TIPS.colourSpace}
+          ariaLabel={t("Colour space")}
+          title={t(TIPS.colourSpace)}
           value={committed.colourSpace}
           options={COLOUR_SPACE_OPTIONS}
           onChange={(v) => setting({ colourSpace: v as ColourSpace }, "colour space", COLOUR_SPACE_OPTIONS.find((o) => o.value === v)?.label ?? v)}
         />
       </Field>
       {committed.colourSpace === "xyz" ? (
-        <Field label="Exposure reference">
+        <Field label={t("Exposure reference")}>
           <Select
-            ariaLabel="Exposure reference"
-            title={TIPS.anchor}
+            ariaLabel={t("Exposure reference")}
+            title={t(TIPS.anchor)}
             value={committed.anchor}
-            options={ANCHOR_OPTIONS}
+            options={ANCHOR_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
             onChange={(v) => setting({ anchor: v as Anchor }, "exposure reference", ANCHOR_OPTIONS.find((o) => o.value === v)?.label ?? v)}
           />
         </Field>
       ) : null}
       <Slider
-        label="Smoothness"
-        title={TIPS.smoothness}
+        label={t("Smoothness")}
+        title={t(TIPS.smoothness)}
         value={smoothnessPercent(100 * committed.smoothness)}
         min={0}
         max={100}
@@ -404,9 +411,11 @@ export function ColourLutPanel() {
       />
       {inMask ? null : (
         <Section
-          title="Calibrate with a colour chart"
-          titleTip={TIPS.calibrate}
-          right={<Toggle ariaLabel="Calibrate with a colour chart" title={TIPS.calibrate} checked={calibrating} onChange={toggleCalibration} />}
+          title={t("Calibrate with a colour chart")}
+          titleTip={t(TIPS.calibrate)}
+          right={
+            <Toggle ariaLabel={t("Calibrate with a colour chart")} title={t(TIPS.calibrate)} checked={calibrating} onChange={toggleCalibration} />
+          }
         >
           {calibrating ? <Calibration onAccept={() => accept(scope)} onReuse={() => reuse(scope)} /> : null}
         </Section>

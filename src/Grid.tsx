@@ -48,6 +48,8 @@ const ARROW_STEPS: Partial<Record<string, [number, number]>> = {
 export function PatchGrid({ params, edits = params, selected, picked, onSelect, onEdit }: GridProps) {
   const count = params.patches.length;
   const { cols, rows } = gridSize(count);
+  const t = api.i18n.useT();
+  const help = t(CELL_HELP);
 
   const moveFocus = (from: HTMLElement, k: number, [dx, dy]: [number, number]) => {
     const col = (k % cols) + dx;
@@ -59,7 +61,7 @@ export function PatchGrid({ params, edits = params, selected, picked, onSelect, 
 
   const cell = (k: number) => {
     const patch = k < count ? params.patches[k] : null;
-    const tip = patch ? `L ${fixed(patch.source[0])}  a ${fixed(patch.source[1])}  b ${fixed(patch.source[2])}\n${CELL_HELP}` : CELL_HELP;
+    const tip = patch ? `L ${fixed(patch.source[0])}  a ${fixed(patch.source[1])}  b ${fixed(patch.source[2])}\n${help}` : help;
     const press = (shift: boolean) => {
       if (shift && picked) {
         const placed = placePicked(edits, k, picked);
@@ -101,7 +103,7 @@ export function PatchGrid({ params, edits = params, selected, picked, onSelect, 
       <div
         key={k}
         role="button"
-        aria-label={patch ? `Patch ${k + 1}` : "Empty cell"}
+        aria-label={patch ? t("Patch {number}", { number: k + 1 }) : t("Empty cell")}
         aria-pressed={patch ? k === selected : undefined}
         data-altered={altered ? "true" : undefined}
         title={tip}
@@ -130,7 +132,7 @@ export function PatchGrid({ params, edits = params, selected, picked, onSelect, 
   return (
     <div
       role="group"
-      aria-label="Patches"
+      aria-label={t("Patches")}
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${cols}, 1fr)`,

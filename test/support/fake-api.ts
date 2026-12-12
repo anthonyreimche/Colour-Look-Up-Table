@@ -69,6 +69,7 @@ type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "reg
   settings: Pick<SafelightAPI["settings"], "get" | "set">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
   keybindings: Pick<SafelightAPI["keybindings"], "matches" | "list">;
+  i18n: SafelightAPI["i18n"];
 };
 
 export interface Capture {
@@ -123,7 +124,13 @@ export interface Rig {
   historyMoves: ("undo" | "redo")[];
   /** Rebinds an action, as Preferences ▸ Shortcuts would. */
   bind(actionId: string, combos: string[]): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 /** The combo a keydown gives, in core's grammar, as on a US layout. */
 const comboOf = (e: KeyboardEvent): string =>
@@ -131,7 +138,15 @@ const comboOf = (e: KeyboardEvent): string =>
     .filter(Boolean)
     .join("+");
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+export function fakeApi(
+  initial: Record<string, unknown> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
@@ -279,6 +294,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       list: () =>
         Array.from(bindings, ([id, combos]) => ({ id, label: id, category: "General" as const, combo: combos[0] ?? "", kind: "press" as const })),
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
   };
 
   return {
@@ -303,6 +325,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     settings,
     historyMoves,
     bind: (actionId, combos) => void bindings.set(actionId, combos),
+    asked,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

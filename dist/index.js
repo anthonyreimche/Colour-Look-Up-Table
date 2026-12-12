@@ -1966,29 +1966,29 @@ function r(e) {
 //#region src/deltae.ts
 var i = Math.fround, a = i(Math.PI), o = i(6.283185307179586), s = (e) => i(i(e * a) / 180), c = (e) => i(i(e / a) * 180), l = (e) => i(e * e), u = (e) => i(Math.sqrt(e)), d = (e) => i(Math.cos(e)), f = (e) => i(Math.sin(e)), p = (e, t) => i(Math.sqrt(e * e + t * t)), m = i(.17), h = i(.24), g = i(.32), _ = i(.2), v = i(.015), y = i(.045), b = i(1e-6), x = i(6103515625);
 function S(e, t) {
-	let [n, r, a] = e.map(i), [S, C, w] = t.map(i), ee = i(n - S), te = i(i(n + S) / 2), ne = i(i(p(r, a) + p(C, w)) / 2), re = ne > b ? ne : b, T = i(ne * ne);
-	T = i(T * T), T = i(T * T), T = i(T / re);
-	let E = u(i(T / i(T + x))), D = i(1 + i(.5 * i(1 - E))), O = i(r * D), k = i(C * D), A = p(O, a), j = p(k, w), ie = i(A - j), ae = i(i(A + j) / 2), M = i(Math.atan2(a, O)), N = i(Math.atan2(w, k));
+	let [n, r, a] = e.map(i), [S, C, w] = t.map(i), T = i(n - S), ee = i(i(n + S) / 2), te = i(i(p(r, a) + p(C, w)) / 2), ne = te > b ? te : b, E = i(te * te);
+	E = i(E * E), E = i(E * E), E = i(E / ne);
+	let re = u(i(E / i(E + x))), D = i(1 + i(.5 * i(1 - re))), O = i(r * D), k = i(C * D), A = p(O, a), j = p(k, w), ie = i(A - j), ae = i(i(A + j) / 2), M = i(Math.atan2(a, O)), N = i(Math.atan2(w, k));
 	A === 0 && (M = 0), j === 0 && (N = 0), M < 0 && (M = i(o - M)), N < 0 && (N = i(o - N)), M = c(M), N = c(N);
 	let P = i(N - M), F = Math.abs(P);
 	j === 0 || A === 0 ? P = 0 : F <= 180 || (F > 180 && N <= M ? P = i(P + 360) : F > 180 && N > M && (P = i(P - 360))), F = Math.abs(P);
 	let oe = i(i(2 * u(i(j * A))) * f(i(s(P) / 2))), I = i(M + N);
 	j === 0 || A === 0 || (F <= 180 ? I = i(I / 2) : F > 180 && I < 360 ? I = i(i(I + 360) / 2) : F > 180 && I >= 360 && (I = i(i(I - 360) / 2)));
-	let se = i(i(i(i(1 - i(m * d(s(i(I - 30))))) + i(h * d(i(2 * s(I))))) + i(g * d(i(i(3 * s(I)) + s(6))))) - i(_ * d(i(i(4 * s(I)) - s(63))))), ce = i(1 + i(i(v * l(i(te - 50))) / u(i(20 + l(i(te - 50)))))), le = i(1 + i(y * ae)), ue = i(1 + i(i(v * ae) * se)), de = i(i(-2 * E) * f(i(s(60) * i(Math.exp(-l(i(i(I - 275) / 25))))))), fe = l(i(ee / ce)), pe = l(i(ie / le)), me = l(i(oe / ue));
+	let se = i(i(i(i(1 - i(m * d(s(i(I - 30))))) + i(h * d(i(2 * s(I))))) + i(g * d(i(i(3 * s(I)) + s(6))))) - i(_ * d(i(i(4 * s(I)) - s(63))))), ce = i(1 + i(i(v * l(i(ee - 50))) / u(i(20 + l(i(ee - 50)))))), le = i(1 + i(y * ae)), ue = i(1 + i(i(v * ae) * se)), de = i(i(-2 * re) * f(i(s(60) * i(Math.exp(-l(i(i(I - 275) / 25))))))), fe = l(i(T / ce)), pe = l(i(ie / le)), me = l(i(oe / ue));
 	return u(i(i(i(fe + pe) + me) + i(i(de * i(ie / le)) * i(oe / ue))));
 }
-var C = i(1.2), w = i(2.3), ee = i(3.4);
-function te(e) {
+var C = i(1.2), w = i(2.3), T = i(3.4);
+function ee(e) {
 	let t = 0, n = 0, r = 0;
 	for (let a = 0; a < e.length; a++) t = i(t + e[a]), e[a] > n && (n = i(e[a]), r = a);
 	return t = i(t / i(e.length)), {
 		avg: t,
 		max: n,
 		worst: r,
-		rating: t <= C ? "very good" : t <= w ? "good" : t <= ee ? "passable" : "bad"
+		rating: t <= C ? "very good" : t <= w ? "good" : t <= T ? "passable" : "bad"
 	};
 }
-var ne = [
+var te = [
 	[
 		37.99,
 		13.56,
@@ -2110,16 +2110,16 @@ var ne = [
 		-.97
 	]
 ];
-function re(e) {
+function ne(e) {
 	for (let t of e.patches) Object.freeze(t);
 	return Object.freeze(e.patches), Object.freeze(e);
 }
-var T = Object.freeze({
+var E = Object.freeze({
 	colourSpace: "lab",
 	anchor: "white",
 	smoothness: 0
-}), E = re({
-	patches: ne.map((e) => ({
+}), re = ne({
+	patches: te.map((e) => ({
 		source: e,
 		target: e
 	})),
@@ -2774,7 +2774,7 @@ function G(e, t) {
 var yt = (e, t) => typeof e == "number" && Number.isInteger(e) && e >= 0 && e < t.length ? t[e] : void 0;
 function bt(e) {
 	let t = e[W("count")], n = e[W("source")], r = e[W("target")], i = yt(e[W("colourSpace")], lt), a = yt(e[W("anchor")], ut), o = e[W("smoothness")];
-	return typeof t != "number" || !Number.isInteger(t) || t < 0 || t > 49 || !_t(n, 3 * t) || !_t(r, 3 * t) || i === void 0 || a === void 0 || typeof o != "number" || !(o >= 0 && o <= 1) ? E : {
+	return typeof t != "number" || !Number.isInteger(t) || t < 0 || t > 49 || !_t(n, 3 * t) || !_t(r, 3 * t) || i === void 0 || a === void 0 || typeof o != "number" || !(o >= 0 && o <= 1) ? re : {
 		patches: Array.from({ length: t }, (e, t) => {
 			let i = 3 * t;
 			return {
@@ -2795,7 +2795,7 @@ function bt(e) {
 		smoothness: o
 	};
 }
-var xt = () => G(E), St = {
+var xt = () => G(re), St = {
 	encoding: "linear",
 	primaries: "rec709"
 }, Ct = {
@@ -2967,7 +2967,7 @@ async function $t() {
 			measured: o
 		},
 		accuracy: {
-			summary: te(s),
+			summary: ee(s),
 			deltas: s
 		}
 	}), Gt();
@@ -3260,63 +3260,63 @@ var Mn = (e) => `rgb(${Ae(e).map((e) => Math.round(255 * Math.min(1, Math.max(0,
 	ArrowDown: [0, 1]
 };
 function In({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEdit: a }) {
-	let o = e.patches.length, { cols: s, rows: c } = On(o), l = (e, t, [n, r]) => {
+	let o = e.patches.length, { cols: s, rows: c } = On(o), l = U.i18n.useT(), u = l(Pn), d = (e, t, [n, r]) => {
 		let i = t % s + n, a = Math.floor(t / s) + r;
 		if (i < 0 || i >= s || a < 0 || a >= c) return;
 		let o = e.parentElement?.children[a * s + i];
 		o instanceof HTMLElement && o.focus();
-	}, u = (s) => {
-		let c = s < o ? e.patches[s] : null, u = c ? `L ${Nn(c.source[0])}  a ${Nn(c.source[1])}  b ${Nn(c.source[2])}\n${Pn}` : Pn, d = (e) => {
+	}, f = (s) => {
+		let c = s < o ? e.patches[s] : null, f = c ? `L ${Nn(c.source[0])}  a ${Nn(c.source[1])}  b ${Nn(c.source[2])}\n${u}` : u, p = (e) => {
 			if (e && r) {
 				let e = jn(t, s, r);
 				if (!e) return;
 				i(e.index), a(e.params, "picked patch");
 			} else o > 0 && i(Math.min(s, o - 1));
-		}, f = () => {
+		}, m = () => {
 			s < t.patches.length && a(Tn(t, s), "reset patch");
-		}, p = () => {
+		}, h = () => {
 			s < t.patches.length && a(En(t, s), "delete patch");
-		}, m = (e) => {
-			e.preventDefault(), p();
-		}, h = (e) => {
+		}, g = (e) => {
+			e.preventDefault(), h();
+		}, _ = (e) => {
 			if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
 			let t = Fn[e.key];
-			if (t) l(e.currentTarget, s, t);
-			else if (e.key === "Enter" || e.key === " ") d(e.shiftKey);
-			else if (e.key === "Backspace") f();
-			else if (e.key === "Delete") p();
+			if (t) d(e.currentTarget, s, t);
+			else if (e.key === "Enter" || e.key === " ") p(e.shiftKey);
+			else if (e.key === "Backspace") m();
+			else if (e.key === "Delete") h();
 			else return;
 			e.preventDefault();
-		}, g = c !== null && Dn(c), _ = c && s === n ? c.source[0] > 80 ? "#000" : "#fff" : null;
+		}, v = c !== null && Dn(c), y = c && s === n ? c.source[0] > 80 ? "#000" : "#fff" : null;
 		return /* @__PURE__ */ H.createElement("div", {
 			key: s,
 			role: "button",
-			"aria-label": c ? `Patch ${s + 1}` : "Empty cell",
+			"aria-label": c ? l("Patch {number}", { number: s + 1 }) : l("Empty cell"),
 			"aria-pressed": c ? s === n : void 0,
-			"data-altered": g ? "true" : void 0,
-			title: u,
+			"data-altered": v ? "true" : void 0,
+			title: f,
 			tabIndex: 0,
 			"data-keyboard-capture": "",
-			onClick: (e) => d(e.shiftKey),
-			onDoubleClick: f,
-			onContextMenu: m,
-			onKeyDown: h,
+			onClick: (e) => p(e.shiftKey),
+			onDoubleClick: m,
+			onContextMenu: g,
+			onKeyDown: _,
 			style: {
 				position: "relative",
 				background: c ? Mn(c.source) : "transparent",
-				boxShadow: g ? "inset 0 0 0 2px rgb(204, 204, 204), inset 0 0 0 3px rgb(51, 51, 51)" : void 0,
+				boxShadow: v ? "inset 0 0 0 2px rgb(204, 204, 204), inset 0 0 0 3px rgb(51, 51, 51)" : void 0,
 				cursor: "pointer"
 			}
-		}, _ ? /* @__PURE__ */ H.createElement("div", { style: {
+		}, y ? /* @__PURE__ */ H.createElement("div", { style: {
 			position: "absolute",
 			inset: 4,
-			border: `2px solid ${_}`,
+			border: `2px solid ${y}`,
 			pointerEvents: "none"
 		} }) : null);
 	};
 	return /* @__PURE__ */ H.createElement("div", {
 		role: "group",
-		"aria-label": "Patches",
+		"aria-label": l("Patches"),
 		style: {
 			display: "grid",
 			gridTemplateColumns: `repeat(${s}, 1fr)`,
@@ -3326,12 +3326,12 @@ function In({ params: e, edits: t = e, selected: n, picked: r, onSelect: i, onEd
 			background: U.ui.tokens.surface0,
 			padding: 1
 		}
-	}, Array.from({ length: s * c }, (e, t) => u(t)));
+	}, Array.from({ length: s * c }, (e, t) => f(t)));
 }
 //#endregion
 //#region src/presets.ts
 var Ln = (e) => ({
-	...T,
+	...E,
 	patches: e.map((e) => ({
 		source: e,
 		target: e
@@ -3717,7 +3717,7 @@ function Vn(e) {
 		5
 	].map((e) => Array.from({ length: 49 }, (n, r) => t.getFloat32(4 * (e * 49 + r), !0))), c = Math.min(49, Math.max(0, t.getInt32(1176, !0)));
 	return {
-		...T,
+		...E,
 		patches: Array.from({ length: c }, (e, t) => ({
 			source: [
 				n[t],
@@ -3855,125 +3855,129 @@ function cr({ label: e, title: t, checked: n, onChange: r }) {
 	})));
 }
 function lr({ onAccept: e, onReuse: t }) {
-	let { Slider: r } = U.components, { Button: i, Field: a, Row: o, Select: s, Stack: c, Text: l } = U.ui, u = q()((e) => e), d = u.accuracy?.summary;
-	return /* @__PURE__ */ H.createElement(c, { gap: 6 }, /* @__PURE__ */ H.createElement(a, { label: "Chart" }, /* @__PURE__ */ H.createElement(s, {
-		ariaLabel: "Chart",
-		title: Z.chart,
-		value: String(u.chart),
+	let { Slider: r } = U.components, { Button: i, Field: a, Row: o, Select: s, Stack: c, Text: l } = U.ui, u = U.i18n.useT(), d = q()((e) => e), f = d.accuracy?.summary;
+	return /* @__PURE__ */ H.createElement(c, { gap: 6 }, /* @__PURE__ */ H.createElement(a, { label: u("Chart") }, /* @__PURE__ */ H.createElement(s, {
+		ariaLabel: u("Chart"),
+		title: u(Z.chart),
+		value: String(d.chart),
 		options: n.map((e, t) => ({
 			value: String(t),
-			label: e.name
+			label: u(e.name)
 		})),
 		onChange: (e) => qt(Number(e))
 	})), /* @__PURE__ */ H.createElement(r, {
-		label: "Patch scale",
-		title: Z.safety,
-		value: rr(u.safety),
+		label: u("Patch scale"),
+		title: u(Z.safety),
+		value: rr(d.safety),
 		min: 0,
 		max: 1,
 		step: nr,
 		defaultValue: .5,
 		onChange: (e) => Jt(rr(e))
 	}), /* @__PURE__ */ H.createElement(cr, {
-		label: "Measure as target",
-		title: Z.asTarget,
-		checked: u.asTarget,
+		label: u("Measure as target"),
+		title: u(Z.asTarget),
+		checked: d.asTarget,
 		onChange: Yt
 	}), /* @__PURE__ */ H.createElement(cr, {
-		label: "Measure only the colours, not the luminance",
-		title: Z.coloursOnly,
-		checked: u.coloursOnly,
+		label: u("Measure only the colours, not the luminance"),
+		title: u(Z.coloursOnly),
+		checked: d.coloursOnly,
 		onChange: Xt
-	}), d ? /* @__PURE__ */ H.createElement(a, {
-		label: "Source accuracy",
-		title: Z.accuracy
-	}, /* @__PURE__ */ H.createElement(c, { gap: 2 }, /* @__PURE__ */ H.createElement(l, { selectable: !0 }, Xn[d.rating]), /* @__PURE__ */ H.createElement(l, {
+	}), f ? /* @__PURE__ */ H.createElement(a, {
+		label: u("Source accuracy"),
+		title: u(Z.accuracy)
+	}, /* @__PURE__ */ H.createElement(c, { gap: 2 }, /* @__PURE__ */ H.createElement(l, { selectable: !0 }, u(Xn[f.rating])), /* @__PURE__ */ H.createElement(l, {
 		selectable: !0,
 		tone: "secondary"
-	}, `Input ΔE: avg. ${d.avg.toFixed(2)}; max. ${d.max.toFixed(2)} (patch ${d.worst + 1})`))) : null, /* @__PURE__ */ H.createElement(o, {
+	}, u("Input ΔE: avg. {avg}; max. {max} (patch {patch})", {
+		avg: f.avg.toFixed(2),
+		max: f.max.toFixed(2),
+		patch: f.worst + 1
+	})))) : null, /* @__PURE__ */ H.createElement(o, {
 		gap: 6,
 		justify: "end",
 		wrap: !0
 	}, /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
-		title: Z.reuse,
+		title: u(Z.reuse),
 		onClick: t
-	}, "Reuse last calibration"), /* @__PURE__ */ H.createElement(o, { gap: 6 }, /* @__PURE__ */ H.createElement(i, {
+	}, u("Reuse last calibration")), /* @__PURE__ */ H.createElement(o, { gap: 6 }, /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
-		title: Z.measure,
+		title: u(Z.measure),
 		onClick: () => void $t()
-	}, "Measure"), /* @__PURE__ */ H.createElement(i, {
+	}, u("Measure")), /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
-		title: Z.accept,
-		disabled: u.pending === null,
+		title: u(Z.accept),
+		disabled: d.pending === null,
 		onClick: e
-	}, "Accept"))));
+	}, u("Accept")))));
 }
 function ur() {
-	let { useEffect: e, useRef: t } = H, { Slider: n, PickerIcon: r } = U.components, { Button: i, Field: a, Row: o, Section: s, Select: c, Stack: l, Toggle: u } = U.ui, d = U.develop.useParamScope(), f = X()((e) => e.patch), p = X()((e) => e.absolute), m = X()((e) => e.picking), h = X()((e) => e.picked), g = q()((e) => e), _ = U.develop.usePickDragHeld(), v = U.develop.useCanvasToolHeld(), y = d.maskId !== null, b = bt(d.getParams()), x = !y && Ut(b, g) || b, S = () => bt(d.getParams()), C = (e) => {
+	let { useEffect: e, useRef: t } = H, { Slider: n, PickerIcon: r } = U.components, { Button: i, Field: a, Row: o, Section: s, Select: c, Stack: l, Toggle: u } = U.ui, d = U.develop.useParamScope(), f = U.i18n.useT(), p = X()((e) => e.patch), m = X()((e) => e.absolute), h = X()((e) => e.picking), g = X()((e) => e.picked), _ = q()((e) => e), v = U.develop.usePickDragHeld(), y = U.develop.useCanvasToolHeld(), b = d.maskId !== null, x = bt(d.getParams()), S = !b && Ut(x, _) || x, C = () => bt(d.getParams()), w = (e) => {
 		Y(), d.setParams(G(e));
-	}, w = (e, t) => d.commit(`Colour Look Up Table ${e}`, t ? { detail: t } : void 0), ee = () => ft(S().patches.length), te = t(null), ne = !y && g.open;
+	}, T = (e, t) => d.commit(`Colour Look Up Table ${e}`, t ? { detail: t } : void 0), ee = () => ft(C().patches.length), te = t(null), ne = !b && _.open;
 	e(() => {
-		if (!y) return ir++, () => {
+		if (!b) return ir++, () => {
 			ir--, sr();
 		};
-	}, [y]), e(() => {
-		!y && m && !_ && X().getState().setPicking(!1);
+	}, [b]), e(() => {
+		!b && h && !v && X().getState().setPicking(!1);
 	}, [
-		y,
-		m,
-		_
-	]), e(() => {
-		!y && g.open && !v && Kt(!1);
-	}, [
-		y,
-		g.open,
+		b,
+		h,
 		v
+	]), e(() => {
+		!b && _.open && !y && Kt(!1);
+	}, [
+		b,
+		_.open,
+		y
 	]);
-	let re = (e) => {
+	let E = (e) => {
 		Kt(e), e ? on() : sn();
-	}, T = x.patches.length, E = Math.min(f, T - 1), D = E >= 0 ? yn(x, E, p) : null, O = E >= 0 ? x.patches[E].source : null, k = p && O ? Math.hypot(O[1], O[2]) : 0, A = (e, t, r, i, a, o, s) => /* @__PURE__ */ H.createElement(n, {
-		label: e,
-		title: t,
+	}, re = S.patches.length, D = Math.min(p, re - 1), O = D >= 0 ? yn(S, D, m) : null, k = D >= 0 ? S.patches[D].source : null, A = m && k ? Math.hypot(k[1], k[2]) : 0, j = (e, t, r, i, a, o, s) => /* @__PURE__ */ H.createElement(n, {
+		label: f(e),
+		title: f(t),
 		value: $n(r),
 		min: i.min,
 		max: i.max,
 		step: Zn,
 		defaultValue: a,
 		trackBackground: s,
-		onChange: (e) => C(o(S(), E, er(e, a), p)),
-		onCommit: () => w(e.toLowerCase(), `Patch ${E + 1}`)
-	}), j = (e, t, n) => {
-		C({
-			...S(),
+		onChange: (e) => w(o(C(), D, er(e, a), m)),
+		onCommit: () => T(e.toLowerCase(), `Patch ${D + 1}`)
+	}), ie = (e, t, n) => {
+		w({
+			...C(),
 			...e
-		}), w(t, n);
+		}), T(t, n);
 	};
 	return /* @__PURE__ */ H.createElement(l, {
 		gap: 6,
-		style: y ? void 0 : { padding: 12 }
+		style: b ? void 0 : { padding: 12 }
 	}, /* @__PURE__ */ H.createElement(c, {
-		ariaLabel: "Colour Look Up Table preset",
+		ariaLabel: f("Colour Look Up Table preset"),
 		value: "",
-		placeholder: "Presets",
+		placeholder: f("Presets"),
 		options: Hn.map((e) => ({
 			value: e.id,
-			label: e.label
+			label: f(e.label)
 		})),
 		onChange: (e) => {
 			let t = Hn.find((t) => t.id === e);
-			t && (Y(), d.setParams(G(t.params)), w("preset", `${t.label} · ${ee()}`));
+			t && (Y(), d.setParams(G(t.params)), T("preset", `${t.label} · ${ee()}`));
 		}
 	}), /* @__PURE__ */ H.createElement(In, {
-		params: x,
-		edits: b,
-		selected: E,
-		picked: y ? null : h,
+		params: S,
+		edits: x,
+		selected: D,
+		picked: b ? null : g,
 		onSelect: (e) => X().getState().setPatch(e),
 		onEdit: (e, t) => {
-			C(e), w(t, ee());
+			w(e), T(t, ee());
 		}
-	}), D && O ? /* @__PURE__ */ H.createElement(H.Fragment, null, /* @__PURE__ */ H.createElement(o, {
+	}), O && k ? /* @__PURE__ */ H.createElement(H.Fragment, null, /* @__PURE__ */ H.createElement(o, {
 		gap: 6,
 		align: "stretch"
 	}, /* @__PURE__ */ H.createElement("div", { style: {
@@ -3981,74 +3985,80 @@ function ur() {
 		display: "flex",
 		minWidth: 0
 	} }, /* @__PURE__ */ H.createElement(c, {
-		ariaLabel: "Patch",
-		title: Z.patch,
-		value: String(E),
-		options: x.patches.map((e, t) => ({
+		ariaLabel: f("Patch"),
+		title: f(Z.patch),
+		value: String(D),
+		options: S.patches.map((e, t) => ({
 			value: String(t),
-			label: `Patch ${t + 1}`
+			label: f("Patch {number}", { number: t + 1 })
 		})),
 		onChange: (e) => X().getState().setPatch(Number(e))
-	})), y ? null : /* @__PURE__ */ H.createElement(i, {
+	})), b ? null : /* @__PURE__ */ H.createElement(i, {
 		size: "sm",
-		active: m,
-		title: Z.picker,
-		"aria-label": "Pick a colour",
-		"aria-pressed": m,
-		onClick: () => X().getState().setPicking(!m)
-	}, /* @__PURE__ */ H.createElement(r, { size: 12 }))), /* @__PURE__ */ H.createElement(l, { gap: 2 }, A("Lightness", Z.L, D.L, pn.L, p ? O[0] : 0, xn), A("Tint", Z.a, D.a, pn.ab, p ? O[1] : 0, Sn, Gn), A("Blue-yellow", Z.b, D.b, pn.ab, p ? O[2] : 0, Cn, Kn), /* @__PURE__ */ H.createElement(n, {
-		label: "Saturation",
-		title: Z.C,
-		value: $n(D.C),
+		active: h,
+		title: f(Z.picker),
+		"aria-label": f("Pick a colour"),
+		"aria-pressed": h,
+		onClick: () => X().getState().setPicking(!h)
+	}, /* @__PURE__ */ H.createElement(r, { size: 12 }))), /* @__PURE__ */ H.createElement(l, { gap: 2 }, j("Lightness", Z.L, O.L, pn.L, m ? k[0] : 0, xn), j("Tint", Z.a, O.a, pn.ab, m ? k[1] : 0, Sn, Gn), j("Blue-yellow", Z.b, O.b, pn.ab, m ? k[2] : 0, Cn, Kn), /* @__PURE__ */ H.createElement(n, {
+		label: f("Saturation"),
+		title: f(Z.C),
+		value: $n(O.C),
 		min: pn.C.min,
 		max: pn.C.max,
 		step: Zn,
-		defaultValue: k,
+		defaultValue: A,
 		onChange: (e) => {
-			te.current ??= S(), C(wn(te.current, E, er(e, k), p));
+			te.current ??= C(), w(wn(te.current, D, er(e, A), m));
 		},
 		onCommit: () => {
-			te.current = null, w("saturation");
+			te.current = null, T("saturation");
 		}
-	})), /* @__PURE__ */ H.createElement(a, { label: "Target colour" }, /* @__PURE__ */ H.createElement(c, {
-		ariaLabel: "Target colour",
-		title: Z.target,
-		value: p ? "absolute" : "relative",
-		options: qn,
+	})), /* @__PURE__ */ H.createElement(a, { label: f("Target colour") }, /* @__PURE__ */ H.createElement(c, {
+		ariaLabel: f("Target colour"),
+		title: f(Z.target),
+		value: m ? "absolute" : "relative",
+		options: qn.map((e) => ({
+			...e,
+			label: f(e.label)
+		})),
 		onChange: (e) => X().getState().setAbsolute(e === "absolute")
-	}))) : null, /* @__PURE__ */ H.createElement(a, { label: "Colour space" }, /* @__PURE__ */ H.createElement(c, {
-		ariaLabel: "Colour space",
-		title: Z.colourSpace,
-		value: b.colourSpace,
+	}))) : null, /* @__PURE__ */ H.createElement(a, { label: f("Colour space") }, /* @__PURE__ */ H.createElement(c, {
+		ariaLabel: f("Colour space"),
+		title: f(Z.colourSpace),
+		value: x.colourSpace,
 		options: Jn,
-		onChange: (e) => j({ colourSpace: e }, "colour space", Jn.find((t) => t.value === e)?.label ?? e)
-	})), b.colourSpace === "xyz" ? /* @__PURE__ */ H.createElement(a, { label: "Exposure reference" }, /* @__PURE__ */ H.createElement(c, {
-		ariaLabel: "Exposure reference",
-		title: Z.anchor,
-		value: b.anchor,
-		options: Yn,
-		onChange: (e) => j({ anchor: e }, "exposure reference", Yn.find((t) => t.value === e)?.label ?? e)
+		onChange: (e) => ie({ colourSpace: e }, "colour space", Jn.find((t) => t.value === e)?.label ?? e)
+	})), x.colourSpace === "xyz" ? /* @__PURE__ */ H.createElement(a, { label: f("Exposure reference") }, /* @__PURE__ */ H.createElement(c, {
+		ariaLabel: f("Exposure reference"),
+		title: f(Z.anchor),
+		value: x.anchor,
+		options: Yn.map((e) => ({
+			...e,
+			label: f(e.label)
+		})),
+		onChange: (e) => ie({ anchor: e }, "exposure reference", Yn.find((t) => t.value === e)?.label ?? e)
 	})) : null, /* @__PURE__ */ H.createElement(n, {
-		label: "Smoothness",
-		title: Z.smoothness,
-		value: tr(100 * b.smoothness),
+		label: f("Smoothness"),
+		title: f(Z.smoothness),
+		value: tr(100 * x.smoothness),
 		min: 0,
 		max: 100,
 		step: Qn,
 		defaultValue: 0,
-		onChange: (e) => C({
-			...S(),
+		onChange: (e) => w({
+			...C(),
 			smoothness: tr(e) / 100
 		}),
-		onCommit: () => w("smoothness", `${tr(100 * S().smoothness)}`)
-	}), y ? null : /* @__PURE__ */ H.createElement(s, {
-		title: "Calibrate with a colour chart",
-		titleTip: Z.calibrate,
+		onCommit: () => T("smoothness", `${tr(100 * C().smoothness)}`)
+	}), b ? null : /* @__PURE__ */ H.createElement(s, {
+		title: f("Calibrate with a colour chart"),
+		titleTip: f(Z.calibrate),
 		right: /* @__PURE__ */ H.createElement(u, {
-			ariaLabel: "Calibrate with a colour chart",
-			title: Z.calibrate,
+			ariaLabel: f("Calibrate with a colour chart"),
+			title: f(Z.calibrate),
 			checked: ne,
-			onChange: re
+			onChange: E
 		})
 	}, ne ? /* @__PURE__ */ H.createElement(lr, {
 		onAccept: () => en(d),
@@ -4221,7 +4231,7 @@ void csAddPair(inout highp vec3 acc, highp vec3 x, highp vec4 r0, highp vec4 r1,
 	affine: 3
 };
 function wr() {
-	let e = G(E);
+	let e = G(re);
 	return it.map((t) => {
 		let n = e[W(t)], r = Sr[t], i = xr[t];
 		if (i) return {
@@ -4247,7 +4257,7 @@ function wr() {
 	});
 }
 function Tr() {
-	let e = G(E);
+	let e = G(re);
 	return at.map((t) => {
 		let n = e[W(t)];
 		return t === "colourSpace" ? {
