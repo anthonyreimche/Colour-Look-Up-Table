@@ -39,7 +39,7 @@
   "None": "Aucune",
   "Smoothness": "Lissage",
   "Smooths the colour mapping: less overshoot, and less noise and edge amplification where colours change steeply, at the cost of a small fit error. 0 keeps the exact interpolation.": "Lisse la correspondance des couleurs : moins de dépassement, et moins d'amplification du bruit et des bords là où les couleurs changent brusquement, au prix d'une petite erreur d'ajustement. 0 conserve l'interpolation exacte.",
-  "Calibrate with a colour chart": "Étalonner avec une charte de couleurs",
+  "Calibrate with a colour chart": "Étalonner avec une charte",
   "Fill the patches with the colours of a colour chart measured in the photo. Place the box's corners on the chart's corners.": "Remplit les pastilles avec les couleurs d'une charte de couleurs mesurée dans la photo. Placez les coins du cadre sur les coins de la charte.",
   "Chart": "Charte",
   "The make and kind of your chart.": "La marque et le type de votre charte.",

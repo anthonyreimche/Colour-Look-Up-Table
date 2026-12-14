@@ -39,7 +39,7 @@
   "None": "Keine",
   "Smoothness": "Glättung",
   "Smooths the colour mapping: less overshoot, and less noise and edge amplification where colours change steeply, at the cost of a small fit error. 0 keeps the exact interpolation.": "Glättet die Farbzuordnung: weniger Überschwingen und weniger Verstärkung von Rauschen und Kanten, wo sich Farben stark ändern, auf Kosten eines kleinen Anpassungsfehlers. 0 behält die exakte Interpolation bei.",
-  "Calibrate with a colour chart": "Mit einer Farbkarte kalibrieren",
+  "Calibrate with a colour chart": "Mit Farbkarte kalibrieren",
   "Fill the patches with the colours of a colour chart measured in the photo. Place the box's corners on the chart's corners.": "Füllt die Felder mit den im Foto gemessenen Farben einer Farbkarte. Setzen Sie die Ecken des Rahmens auf die Ecken der Karte.",
   "Chart": "Farbkarte",
   "The make and kind of your chart.": "Hersteller und Art Ihrer Farbkarte.",
